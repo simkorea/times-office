@@ -905,7 +905,7 @@ function Room709Detail({
             <Badge tone="sky">{neighborOffice.building}</Badge>
           </div>
           <p className="mt-0.5 text-[10.5px] text-slate-500">
-            친한 사이 피클이 입주한 방 · {neighborOffice.purpose}
+            타임즈 오피스 건물 · 일정 조율과 여행 계획을 함께 하는 방
           </p>
         </div>
         <Badge tone="emerald" dot>

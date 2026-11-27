@@ -162,7 +162,7 @@ function PublicBoard({
             OPEN
           </span>
         </span>
-        <span className="truncate text-[5.5px] leading-[1.35] text-slate-400 md:text-[7px]">
+        <span className="truncate text-[5.5px] leading-[1.35] text-slate-300 md:text-[7px]">
           셔니 · 플타 근무 중 · 위시현 님 입주
         </span>
       </span>
@@ -175,11 +175,11 @@ function PublicBoard({
 function DetailCard({
   selected,
   onGather,
-  onOpenRoom,
+  onWave,
 }: {
   selected: Target;
   onGather: (mode: Exclude<Mode, "free">) => void;
-  onOpenRoom: () => void;
+  onWave: () => void;
 }) {
   const resident = friendOffice.resident;
 
@@ -237,11 +237,11 @@ function DetailCard({
         </div>
 
         <button
-          onClick={onOpenRoom}
+          onClick={onWave}
           className="relative mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-400/12 py-2.5 text-[11.5px] font-bold text-sky-100 transition hover:bg-sky-400/20"
         >
-          <MapPinIcon className="h-3.5 w-3.5" />
-          709호로 걸어가 보기
+          <span aria-hidden>👋</span>
+          709호에서 인사하기
         </button>
       </div>
     );
@@ -735,7 +735,10 @@ export default function FriendOffice() {
             <DetailCard
               selected={selected}
               onGather={gather}
-              onOpenRoom={() => select("wisihyeon")}
+              onWave={() => {
+                flashCheer("👋");
+                select("wisihyeon");
+              }}
             />
           </div>
         </div>

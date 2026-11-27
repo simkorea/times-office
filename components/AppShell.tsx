@@ -213,7 +213,7 @@ export default function App() {
             </button>
             <div className="rounded-xl border border-line/60 bg-white/[0.02] p-3">
               <p className="text-[10px] leading-relaxed text-slate-500">
-                v0.4 실전 버전 · 실시간 동기화
+                v0.5 · 709호 입주 · 실시간 동기화
                 <br />
                 {officeStatus.asOfLabel} 기준
               </p>
