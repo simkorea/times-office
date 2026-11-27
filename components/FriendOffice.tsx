@@ -19,6 +19,8 @@ import {
   type Zone,
 } from "@/components/office-scene";
 import { friendOffice } from "@/lib/friend-data";
+import { Room709Chat, Room709Planner, recentBubble } from "@/components/Room709Chat";
+import { useRoom709 } from "@/lib/use-room709";
 import { cn } from "@/lib/cn";
 import {
   ArrowUpRight,
@@ -113,7 +115,13 @@ const targetLabel: Record<Target, string> = {
 
 const inRoom = (p: Pt) => p.x > 69 && p.y < 31.5;
 
-function bubbleFor(id: FriendId, mode: Mode, residentLine: number) {
+function bubbleFor(
+  id: FriendId,
+  mode: Mode,
+  residentLine: number,
+  chat?: string | null,
+) {
+  if (chat) return chat;
   if (mode === "meeting") return "회의실 도착!\n같이 이야기해요";
   if (mode === "lounge") return "잠깐 쉬는 중 ☕";
   if (id === "wisihyeon") {
@@ -369,6 +377,31 @@ export default function FriendOffice() {
   const cheerTimer = useRef<number | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
+  /* 709호 채팅·일정 — 위시현 님이 보는 화면이므로 me 는 wisihyeon */
+  const room = useRoom709("wisihyeon");
+  const shinyChat = recentBubble(room.messages, ["junhyung", "shiny"]);
+  const wisiChat = recentBubble(room.messages, "wisihyeon");
+
+  /* 새 메시지가 오면 그 사람 말풍선이 반짝인다 */
+  const [flash, setFlash] = useState<Partial<Record<FriendId, boolean>>>({});
+  const flashTimer = useRef<number | null>(null);
+  const lastMsgId = useRef<string>("");
+
+  useEffect(() => {
+    const last = room.messages[room.messages.length - 1];
+    if (!last) return;
+    if (!lastMsgId.current) {
+      lastMsgId.current = last.id;
+      return;
+    }
+    if (last.id === lastMsgId.current) return;
+    lastMsgId.current = last.id;
+    const who: FriendId = last.sender === "wisihyeon" ? "wisihyeon" : "shiny";
+    setFlash({ [who]: true });
+    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlash({}), 2600);
+  }, [room.messages]);
+
   const routeTo = useCallback(
     (id: FriendId, target: Pt) => {
       if (id === "wisihyeon") {
@@ -458,6 +491,7 @@ export default function FriendOffice() {
   useEffect(() => {
     return () => {
       if (cheerTimer.current !== null) window.clearTimeout(cheerTimer.current);
+      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
     };
   }, []);
 
@@ -598,18 +632,20 @@ export default function FriendOffice() {
 
           {(["shiny", "flta"] as FriendId[]).map((id) => {
             const staff = friendOffice.staff.find((s) => s.id === id)!;
+            const chatLine = id === "shiny" ? shinyChat?.text : null;
             return (
               <CritterFigure
                 key={id}
                 tone={staff.tone as Tone}
                 name={staff.name}
                 glyph={staff.glyph}
-                bubble={bubbleFor(id, mode, residentLine)}
+                bubble={bubbleFor(id, mode, residentLine, chatLine)}
                 pos={pos[id]}
                 walking={walking[id]}
                 selected={selected === id}
                 onSelect={() => select(id)}
                 cheer={cheer[id]}
+                flash={Boolean(flash[id])}
               />
             );
           })}
@@ -618,12 +654,18 @@ export default function FriendOffice() {
             tone="sky"
             name={friendOffice.resident.name}
             glyph={friendOffice.resident.glyph}
-            bubble={bubbleFor("wisihyeon", mode, residentLine)}
+            bubble={bubbleFor(
+              "wisihyeon",
+              mode,
+              residentLine,
+              wisiChat?.text,
+            )}
             pos={pos.wisihyeon}
             walking={walking.wisihyeon}
             selected={selected === "wisihyeon"}
             onSelect={() => select("wisihyeon")}
             cheer={cheer.wisihyeon}
+            flash={Boolean(flash.wisihyeon)}
             z={40}
           />
 
@@ -703,6 +745,28 @@ export default function FriendOffice() {
               위시현
             </span>
           </p>
+        </div>
+
+        {/* ── 709호 채팅 · 둘만의 일정 ─────────────── */}
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-[15px] font-extrabold tracking-tight text-slate-100 md:text-[17px]">
+              둘만의 709호
+            </h2>
+            <p className="mt-0.5 text-[10.5px] text-slate-500">
+              일상 톡은 그대로 저장하고, 시간이 궁금할 때만 셔니를 부릅니다
+            </p>
+          </div>
+          <span className="text-[9px] text-slate-600">
+            {room.loaded
+              ? `메시지 ${room.messages.length} · 약속 ${room.events.length}`
+              : "불러오는 중"}
+          </span>
+        </div>
+
+        <div className="mt-2 grid gap-2 lg:grid-cols-2">
+          <Room709Chat me="wisihyeon" room={room} />
+          <Room709Planner me="wisihyeon" room={room} />
         </div>
 
         {/* ── 구역 전환 + 상세 ─────────────────────── */}

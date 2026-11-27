@@ -3,7 +3,23 @@
 심준형 대표(더타임즈플레이스)의 **AI 비서실 대시보드**. 현황판 · 지휘실 · 오피스 맵 3개 탭,
 모바일 하단 탭 / 데스크톱 좌측 사이드바.
 
-현재 버전: **v0.5 (709호 입주 · 친구 초대 뷰)** — 2026-11-27.
+현재 버전: **v0.6 (709호 채팅 · 말풍선 연동 · 둘만의 일정)** — 2026-11-28.
+
+## v0.6에서 바뀐 것 — 709호 채팅
+
+| 항목 | 내용 |
+| --- | --- |
+| **709호 채팅** | `/709`와 대표님 오피스 맵 709호 상세에 같은 채팅이 붙는다. 두 화면이 같은 방을 보고, 저장된 대화는 새로고침·재배포 뒤에도 남는다. |
+| **두 가지 모드** | 기본은 **일상 톡** — 장난·수다를 그대로 저장하고 셔니는 끼어들지 않는다. **@셔니 일정/질문** 칩을 켜거나 메시지를 `@셔니`로 시작하면 셔니가 준형님의 **비는 시간만** 보고 답한다(일정 제목·고객 이름은 절대 나가지 않는다). |
+| **말풍선 실시간 연동** | 보낸 즉시 오피스 맵 말풍선이 그 말(22자 요약)로 바뀌고 반짝인다. 상대가 보낸 말도 15초 폴링으로 따라온다. 6분이 지나면 원래 인사말로 돌아간다. |
+| **둘만의 일정** | 이번 주말·다음 주 빈 시간 칩 + 약속 제안(제안→확정). 확정하면 셔니가 대화에 한 줄 남긴다. |
+| **저장소** | Vercel Blob(비공개) `709/state.json` 하나에 메시지·약속을 함께 둔다. `BLOB_READ_WRITE_TOKEN`이 없으면(로컬) `.data/room709.json`에 저장한다. |
+
+### 왜 Supabase가 아닌가
+
+Supabase(insta-card-dashboard 프로젝트)의 `service_role` 키는 값이 노출되지 않는 Secret 타입이라 Vercel에서 꺼낼 수 없었고(2FA 필요),
+테이블 생성은 SQL 편집기 로그인이 필요해 이 작업만으로는 만들 수 없었다. 그래서 **같은 Vercel 프로젝트에 비공개 Blob 저장소**를 붙였다
+(`times-office-blob`, iad1, Private). Supabase로 옮기려면 `lib/room709-store.ts`의 read/write 두 함수만 바꾸면 된다.
 
 ## 실행
 
@@ -54,9 +70,17 @@ npm run build && npm start
 ```bash
 npm run build
 npx next start -p 3100
-python3 scripts/capture-v5.py          # 709호·/709 검증 (로컬 playwright 필요)
+python3 scripts/capture-v6.py          # 709호 채팅·말풍선·일정 검증 (26/26 PASS)
+python3 scripts/capture-v5.py          # 709호·/709 기본 검증
 python3 scripts/preview-grid-v4.py     # screenshots/v4-preview-grid.png
 ```
+
+## 709호 채팅 API
+
+- `GET /api/709/state` — 메시지·약속·준형님 빈 시간(제목 없음)
+- `GET·POST /api/709/chat` — `{ sender, content, mode }`, `mode: "talk" | "ask"`
+- `GET·POST /api/709/schedule` — `{ action: "propose" | "confirm" | "remove", ... }`
+- 검증: `python3 scripts/capture-v6.py` 26/26 PASS (2026-11-28)
 
 ## 개인정보 처리
 

@@ -164,16 +164,20 @@ export function CritterSvg({
 export function SpeechBubble({
   children,
   tone,
+  flash = false,
 }: {
   children: React.ReactNode;
   tone: Tone;
+  flash?: boolean;
 }) {
   const skin = FIGURE_SKIN[tone];
   return (
     <div
+      data-flash={flash ? "on" : undefined}
       className={cn(
         "relative rounded-[9px] border px-1.5 py-[4px] text-center text-[7px] font-semibold leading-[1.3] shadow-[0_10px_20px_-12px_rgba(0,0,0,0.9)] break-keep whitespace-pre-line backdrop-blur-md md:rounded-[10px] md:px-2 md:py-[5px] md:text-[9px]",
         skin.bubble,
+        flash && "animate-bubble-flash",
       )}
     >
       {children}
@@ -205,6 +209,7 @@ export function CritterFigure({
   ariaLabel,
   transitionMs,
   z = 30,
+  flash = false,
 }: {
   tone: Tone;
   name: string;
@@ -221,6 +226,8 @@ export function CritterFigure({
   ariaLabel?: string;
   transitionMs?: number;
   z?: number;
+  /** 채팅에서 방금 온 메시지 — 말풍선이 반짝인다 */
+  flash?: boolean;
 }) {
   const skin = FIGURE_SKIN[tone];
   const big = size === "lg";
@@ -249,12 +256,15 @@ export function CritterFigure({
 
       {/* 말풍선 */}
       <div
+        data-bubble-for={name}
         className={cn(
           "absolute bottom-[calc(100%+5px)] left-1/2 w-max -translate-x-1/2",
           big ? "max-w-[72px] md:max-w-[90px]" : "max-w-[74px] md:max-w-[96px]",
         )}
       >
-        <SpeechBubble tone={tone}>{bubble}</SpeechBubble>
+        <SpeechBubble tone={tone} flash={flash}>
+          {bubble}
+        </SpeechBubble>
       </div>
 
       {/* 감정 이모지 */}

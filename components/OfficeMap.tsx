@@ -38,6 +38,8 @@ import {
   type Zone,
 } from "@/components/office-scene";
 import { Amount, MaskedText, PersonName, Phone, usePrivacy } from "@/lib/privacy";
+import { Room709Chat, Room709Planner, recentBubble } from "@/components/Room709Chat";
+import { useRoom709, type Room709Hook } from "@/lib/use-room709";
 
 /** 709호 입주 피클 · 라운지 손님 */
 type VisitorId = "neighbor" | "guest";
@@ -182,6 +184,7 @@ function Critter({
   bubble,
   cheer,
   warn,
+  flash,
 }: {
   id: AssistantId;
   pos: Pt;
@@ -191,6 +194,7 @@ function Critter({
   bubble: string;
   cheer?: string;
   warn?: boolean;
+  flash?: boolean;
 }) {
   const a = assistants[id];
   return (
@@ -205,6 +209,7 @@ function Critter({
       onSelect={onSelect}
       cheer={cheer}
       warn={warn}
+      flash={flash}
     />
   );
 }
@@ -889,8 +894,10 @@ function LoungeDetail({
 
 function Room709Detail({
   onGoCommand,
+  room,
 }: {
   onGoCommand: (id: AssistantId) => void;
+  room: Room709Hook;
 }) {
   const resident = neighborOffice.resident;
   const waiting = neighborOffice.residents.filter((r) => r.status === "waiting");
@@ -1011,6 +1018,12 @@ function Room709Detail({
         <SendIcon className="h-3.5 w-3.5" />
         셔니에게 709호 초대 뷰 정리 지시
       </button>
+
+      {/* ── 같은 채팅·일정을 대표님도 여기서 ── */}
+      <div className="relative mt-3 space-y-2">
+        <Room709Chat me="junhyung" room={room} compact />
+        <Room709Planner me="junhyung" room={room} compact />
+      </div>
     </div>
   );
 }
@@ -1164,6 +1177,35 @@ export default function OfficeMap({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const privacy = usePrivacy();
 
+  /* 709호 채팅 — 709호 상세를 열어둘 때만 불러온다(Blob 읽기 아끼기) */
+  const room = useRoom709("junhyung", { enabled: selected === "neighbor" });
+  const shinyChat = recentBubble(room.messages, ["junhyung", "shiny"]);
+  const wisiChat = recentBubble(room.messages, "wisihyeon");
+  const [chatFlash, setChatFlash] = useState<{
+    shiny?: boolean;
+    neighbor?: boolean;
+  }>({});
+  const chatFlashTimer = useRef<number | null>(null);
+  const lastChatId = useRef<string>("");
+
+  useEffect(() => {
+    const last = room.messages[room.messages.length - 1];
+    if (!last) return;
+    if (!lastChatId.current) {
+      lastChatId.current = last.id;
+      return;
+    }
+    if (last.id === lastChatId.current) return;
+    lastChatId.current = last.id;
+    setChatFlash(
+      last.sender === "wisihyeon" ? { neighbor: true } : { shiny: true },
+    );
+    if (chatFlashTimer.current !== null) {
+      window.clearTimeout(chatFlashTimer.current);
+    }
+    chatFlashTimer.current = window.setTimeout(() => setChatFlash({}), 2600);
+  }, [room.messages]);
+
   const flashCheer = useCallback((emoji: string) => {
     setCheer({ shiny: emoji, flta: emoji });
     if (cheerTimer.current !== null) window.clearTimeout(cheerTimer.current);
@@ -1258,6 +1300,9 @@ export default function OfficeMap({
   useEffect(() => {
     return () => {
       if (cheerTimer.current !== null) window.clearTimeout(cheerTimer.current);
+      if (chatFlashTimer.current !== null) {
+        window.clearTimeout(chatFlashTimer.current);
+      }
     };
   }, []);
 
@@ -1383,6 +1428,7 @@ export default function OfficeMap({
                 name={neighborOffice.resident.name}
                 glyph={neighborOffice.resident.glyph}
                 bubble={
+                  wisiChat?.text ??
                   neighborOffice.resident.bubbles[residentLine] ??
                   neighborOffice.resident.bubbles[0]
                 }
@@ -1390,6 +1436,7 @@ export default function OfficeMap({
                 selected={selected === "neighbor"}
                 onSelect={() => select("neighbor")}
                 transitionMs={2400}
+                flash={Boolean(chatFlash.neighbor)}
                 z={40}
               />
               {guestDemo && (
@@ -1410,8 +1457,9 @@ export default function OfficeMap({
                 walking={walking.shiny}
                 selected={selected === "shiny"}
                 onSelect={() => select("shiny")}
-                bubble={bubbleFor("shiny", mode)}
+                bubble={shinyChat?.text ?? bubbleFor("shiny", mode)}
                 cheer={cheer.shiny}
+                flash={Boolean(chatFlash.shiny)}
                 warn
               />
               <Critter
@@ -1532,7 +1580,7 @@ export default function OfficeMap({
                 />
               )}
               {selected === "neighbor" && (
-                <Room709Detail onGoCommand={onGoCommand} />
+                <Room709Detail onGoCommand={onGoCommand} room={room} />
               )}
               {selected === "guest" && (
                 <GuestDetail

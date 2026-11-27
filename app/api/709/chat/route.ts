@@ -1,0 +1,103 @@
+import { NextResponse } from "next/server";
+import {
+  CHAT_PARTICIPANTS,
+  SENDER_NAME,
+  type Room709ChatMode,
+  type Room709Message,
+} from "@/lib/room709";
+import { buildShinyReply } from "@/lib/room709-reply";
+import { isSender, mutateRoom709, newId, readRoom709 } from "@/lib/room709-store";
+
+export const dynamic = "force-dynamic";
+
+const MAX_LEN = 500;
+
+export async function GET() {
+  const state = await readRoom709();
+  return NextResponse.json(
+    { ok: true, messages: state.messages.slice(-120) },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+type Payload = {
+  sender?: unknown;
+  content?: unknown;
+  mode?: unknown;
+};
+
+/**
+ * 메시지 저장.
+ *  - talk(일상 톡, 기본): 보낸 사람 메시지만 저장하고 **셔니는 답하지 않는다.**
+ *  - ask(@셔니 일정/질문): 저장 뒤 셔니가 '준형님이 비는 시간'만 보고 답장을 남긴다.
+ * 메시지가 `@셔니` 로 시작하면 모드와 무관하게 ask 로 본다.
+ */
+export async function POST(request: Request) {
+  let body: Payload;
+  try {
+    body = (await request.json()) as Payload;
+  } catch {
+    return NextResponse.json({ ok: false, error: "invalid_json" }, { status: 400 });
+  }
+
+  const sender = body.sender;
+  const rawContent = typeof body.content === "string" ? body.content.trim() : "";
+  if (!isSender(sender) || !CHAT_PARTICIPANTS.includes(sender as never)) {
+    return NextResponse.json({ ok: false, error: "invalid_sender" }, { status: 400 });
+  }
+  if (!rawContent) {
+    return NextResponse.json({ ok: false, error: "empty_content" }, { status: 400 });
+  }
+
+  const content = rawContent.slice(0, MAX_LEN);
+  const askedShiny = /^@셔니/.test(content);
+  const mode: Room709ChatMode =
+    body.mode === "ask" || askedShiny ? "ask" : "talk";
+
+  const now = new Date();
+  const mine: Room709Message = {
+    id: newId("m"),
+    sender,
+    role: "user",
+    mode,
+    content,
+    createdAt: now.toISOString(),
+  };
+
+  const reply: Room709Message | null =
+    mode === "ask"
+      ? {
+          id: newId("m"),
+          sender: "shiny",
+          role: "assistant",
+          mode: "ask",
+          content: buildShinyReply(content, SENDER_NAME[sender], now),
+          createdAt: new Date(now.getTime() + 600).toISOString(),
+        }
+      : null;
+
+  try {
+    const updated = await mutateRoom709((state) => {
+      const messages = [...state.messages, mine];
+      if (reply) messages.push(reply);
+      return {
+        state: { ...state, messages },
+        result: messages,
+        checkId: mine.id,
+      };
+    });
+
+    const last = updated.slice(-120);
+    return NextResponse.json(
+      { ok: true, mode, message: mine, reply, messages: last },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch {
+    // 저장소(Blob)가 잠시 안 될 때도 화면이 멈추지 않게 — 보낸 말은 응답으로 돌려준다.
+    const fallback = reply ? [mine, reply] : [mine];
+    return NextResponse.json(
+      { ok: true, persisted: false, mode, message: mine, reply, messages: fallback },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+}
