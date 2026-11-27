@@ -1187,16 +1187,19 @@ export default function OfficeMap({
   }>({});
   const chatFlashTimer = useRef<number | null>(null);
   const lastChatId = useRef<string>("");
+  const chatPrimed = useRef(false);
+
+  useEffect(() => {
+    if (room.loaded) chatPrimed.current = true;
+  }, [room.loaded]);
 
   useEffect(() => {
     const last = room.messages[room.messages.length - 1];
     if (!last) return;
-    if (!lastChatId.current) {
-      lastChatId.current = last.id;
-      return;
-    }
     if (last.id === lastChatId.current) return;
+    const first = !lastChatId.current;
     lastChatId.current = last.id;
+    if (first && !chatPrimed.current) return;
     setChatFlash(
       last.sender === "wisihyeon" ? { neighbor: true } : { shiny: true },
     );

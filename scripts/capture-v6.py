@@ -94,6 +94,10 @@ async def run(pw):
     bubbles = await bubble_texts(page)
     check("일상 톡 → 위시현 말풍선 반영", TALK[:8] in bubbles.get("위시현", ""), str(bubbles.get("위시현")))
     check("일상 톡 → 셔니 말풍선은 그대로", TALK[:8] not in bubbles.get("셔니", ""), str(bubbles.get("셔니")))
+    flash = await page.evaluate(
+        """() => Array.from(document.querySelectorAll('[data-bubble-for] > [data-flash]')).map((n) => n.getAttribute('data-bubble-for') || n.parentElement?.getAttribute('data-bubble-for'))"""
+    )
+    check("말풍선 반짝임 발동", len(flash) > 0, str(flash))
     await page.screenshot(path=os.path.join(OUT, "v6-mobile-talk.png"), full_page=False)
 
     # @셔니 묻기 — 빈 시간만 답해야 한다

@@ -37,14 +37,14 @@ type Mode = "free" | "home" | "meeting" | "lounge";
 const HOME: Record<FriendId, Pt> = {
   shiny: { x: 42, y: 58 },
   flta: { x: 57, y: 74 },
-  wisihyeon: { x: 82, y: 21 },
+  wisihyeon: { x: 82, y: 23 },
 };
 
 /* 709호 안에서 아장아장 옮겨 다니는 자리 */
 const ROOM_SPOTS: Pt[] = [
-  { x: 76.5, y: 20.5 },
-  { x: 88.5, y: 19 },
-  { x: 82, y: 24 },
+  { x: 76.5, y: 23 },
+  { x: 88.5, y: 21.5 },
+  { x: 82, y: 26 },
 ];
 
 /* 709호 ↔ 메인 오피스 연결문 */
@@ -386,16 +386,19 @@ export default function FriendOffice() {
   const [flash, setFlash] = useState<Partial<Record<FriendId, boolean>>>({});
   const flashTimer = useRef<number | null>(null);
   const lastMsgId = useRef<string>("");
+  const primed = useRef(false);
+
+  useEffect(() => {
+    if (room.loaded) primed.current = true;
+  }, [room.loaded]);
 
   useEffect(() => {
     const last = room.messages[room.messages.length - 1];
     if (!last) return;
-    if (!lastMsgId.current) {
-      lastMsgId.current = last.id;
-      return;
-    }
     if (last.id === lastMsgId.current) return;
+    const first = !lastMsgId.current;
     lastMsgId.current = last.id;
+    if (first && !primed.current) return;
     const who: FriendId = last.sender === "wisihyeon" ? "wisihyeon" : "shiny";
     setFlash({ [who]: true });
     if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
@@ -669,6 +672,25 @@ export default function FriendOffice() {
             z={40}
           />
 
+          {/* 채팅 바로가기 — 맵에서 한 번에 대화로 */}
+          <button
+            onClick={() => {
+              document
+                .getElementById("room709-chat")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className="absolute bottom-1.5 right-2 z-30 flex items-center gap-1 rounded-full border border-sky-400/45 bg-[#04121C]/85 px-2 py-[3px] text-[7px] font-bold text-sky-100 backdrop-blur-sm transition hover:bg-sky-400/20 active:scale-[0.97] md:bottom-2 md:right-2.5 md:text-[9px]"
+            aria-label="709호 채팅으로 이동"
+            data-testid="room709-jump"
+          >
+            💬 대화
+            {room.messages.length > 0 && (
+              <span className="num rounded-full bg-sky-400/25 px-1 text-[6.5px] md:text-[8px]">
+                {room.messages.length}
+              </span>
+            )}
+          </button>
+
           {/* 하단 HUD */}
           <div className="pointer-events-none absolute bottom-1.5 left-2 flex items-center gap-1 rounded-full border border-white/15 bg-[#0B0F19]/70 px-2 py-[3px] text-[6.5px] font-semibold text-slate-200/90 backdrop-blur-sm md:bottom-2 md:left-2.5 md:text-[8px]">
             <span className="h-1 w-1 animate-blink-dot rounded-full bg-emerald-400 md:h-1.5 md:w-1.5" />
@@ -764,7 +786,7 @@ export default function FriendOffice() {
           </span>
         </div>
 
-        <div className="mt-2 grid gap-2 lg:grid-cols-2">
+        <div id="room709-chat" className="mt-2 grid scroll-mt-3 gap-2 lg:grid-cols-2">
           <Room709Chat me="wisihyeon" room={room} />
           <Room709Planner me="wisihyeon" room={room} />
         </div>
