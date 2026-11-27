@@ -366,7 +366,7 @@ export function Room709({
         <span className="h-[3px] w-[3px] rounded-full bg-sky-300" />
         709호 · {residentName}
       </span>
-      <span className="absolute right-1 top-1 whitespace-nowrap rounded-full border border-emerald-400/40 bg-emerald-500/20 px-1.5 py-[1px] text-[6px] font-semibold leading-none text-emerald-200 md:text-[7.5px]">
+      <span className="absolute right-1 top-1 hidden whitespace-nowrap rounded-full border border-emerald-400/40 bg-emerald-500/20 px-1.5 py-[1px] text-[6px] font-semibold leading-none text-emerald-200 sm:inline-block md:text-[7.5px]">
         입주 완료
       </span>
 
