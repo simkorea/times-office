@@ -1304,7 +1304,7 @@ export default function OfficeMap({
             </h1>
             <p className="mt-1 text-[11px] text-slate-500">
               셔니·플타가 일하는 사무실 — 구역·캐릭터를 눌러 상태 확인. 709호엔
-              위시현 님이 입주했고, 라운지 손님은 데모로 체험합니다
+              위시현 님이 입주했어요
             </p>
           </div>
           <div className="flex flex-col items-end gap-1">
