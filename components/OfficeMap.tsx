@@ -278,10 +278,10 @@ function WallBoard({
       className="group absolute z-20 transition"
       style={{ left: "32%", top: "1.3%", width: "31%", height: "11.4%" }}
     >
-      <span className="pointer-events-none absolute -inset-2 -z-10 rounded-xl bg-[#8B5CF6]/18 blur-lg" />
+      <span className="pointer-events-none absolute -inset-2 -z-10 rounded-xl bg-[#8B5CF6]/[0.18] blur-lg" />
       <span
         className={cn(
-          "relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[5px] border bg-[#070B14]/88 px-1 py-[3px] text-left shadow-[0_10px_24px_-12px_rgba(0,0,0,0.95)] backdrop-blur-[2px] transition md:rounded-md md:px-2 md:py-1.5",
+          "relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[5px] border bg-[#070B14]/[0.88] px-1 py-[3px] text-left shadow-[0_10px_24px_-12px_rgba(0,0,0,0.95)] backdrop-blur-[2px] transition md:rounded-md md:px-2 md:py-1.5",
           active
             ? "border-[#FBBF24]/70 shadow-[0_0_0_1px_rgba(245,158,11,0.25),0_14px_30px_-14px_rgba(245,158,11,0.85)]"
             : "border-white/20 group-hover:border-[#A78BFA]/60",
@@ -364,7 +364,7 @@ function TargetSwitch({
           className={cn(
             "rounded-lg px-0.5 py-1.5 text-[9px] font-semibold transition sm:text-[9.5px]",
             value === t
-              ? "bg-[#8B5CF6]/18 text-[#DDD6FE] ring-1 ring-inset ring-[#8B5CF6]/35"
+              ? "bg-[#8B5CF6]/[0.18] text-[#DDD6FE] ring-1 ring-inset ring-[#8B5CF6]/35"
               : "text-slate-500 hover:text-slate-300",
           )}
         >
@@ -378,7 +378,7 @@ function TargetSwitch({
 function BoardDetail({ onGoCommand }: { onGoCommand: (id: AssistantId) => void }) {
   return (
     <div className="card p-4">
-      <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#F59E0B]/12 blur-2xl" />
+      <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#F59E0B]/[0.12] blur-2xl" />
       <div className="relative flex items-start justify-between">
         <div>
           <div className="flex items-center gap-1.5">
@@ -463,7 +463,7 @@ function BoardDetail({ onGoCommand }: { onGoCommand: (id: AssistantId) => void }
 function DeskDetail({ onGoCommand }: { onGoCommand: (id: AssistantId) => void }) {
   return (
     <div className="card p-4">
-      <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#8B5CF6]/18 blur-2xl" />
+      <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#8B5CF6]/[0.18] blur-2xl" />
       <div className="relative flex items-start justify-between">
         <div>
           <div className="flex items-center gap-1.5">
@@ -571,7 +571,7 @@ function AssistantDetail({
       <div
         className={cn(
           "pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full blur-2xl",
-          isShiny ? "bg-[#8B5CF6]/20" : "bg-[#10B981]/18",
+          isShiny ? "bg-[#8B5CF6]/20" : "bg-[#10B981]/[0.18]",
         )}
       />
       <div className="relative flex items-start gap-3">
@@ -807,7 +807,7 @@ function LoungeDetail({
 }) {
   return (
     <div className="card p-4">
-      <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#F59E0B]/14 blur-2xl" />
+      <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#F59E0B]/[0.14] blur-2xl" />
       <div className="relative flex items-start justify-between">
         <div>
           <div className="flex items-center gap-1.5">
@@ -1028,7 +1028,7 @@ function GuestDetail({
 }) {
   return (
     <div className="card p-4" data-testid="guest-detail">
-      <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#F59E0B]/14 blur-2xl" />
+      <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#F59E0B]/[0.14] blur-2xl" />
       <div className="relative flex items-start justify-between">
         <div>
           <div className="flex items-center gap-1.5">

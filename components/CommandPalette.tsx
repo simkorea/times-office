@@ -185,7 +185,7 @@ export default function CommandPalette({
         aria-label="커맨드 팔레트 닫기"
       />
 
-      <div className="relative w-full max-w-[560px] animate-sheet-up overflow-hidden rounded-2xl border border-white/[0.1] bg-[#111726]/92 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_40px_90px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
+      <div className="relative w-full max-w-[560px] animate-sheet-up overflow-hidden rounded-2xl border border-white/[0.1] bg-[#111726]/[0.92] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_40px_90px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
         <div className="pointer-events-none absolute inset-x-10 -top-14 h-24 rounded-full bg-[#8B5CF6]/20 blur-3xl" />
 
         {/* 입력 */}
@@ -251,7 +251,7 @@ export default function CommandPalette({
                   className={cn(
                     "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition",
                     i === cursor
-                      ? "bg-[#8B5CF6]/16 ring-1 ring-inset ring-[#8B5CF6]/40"
+                      ? "bg-[#8B5CF6]/[0.16] ring-1 ring-inset ring-[#8B5CF6]/40"
                       : "hover:bg-white/[0.04]",
                   )}
                 >

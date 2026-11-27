@@ -49,9 +49,9 @@ const kpiIcons = {
 } as const;
 
 const kpiTone: Record<string, { icon: string; value: string }> = {
-  purple: { icon: "text-[#C4B5FD] bg-[#8B5CF6]/12", value: "text-white" },
-  emerald: { icon: "text-[#6EE7B7] bg-[#10B981]/12", value: "text-white" },
-  amber: { icon: "text-[#FCD34D] bg-[#F59E0B]/12", value: "text-white" },
+  purple: { icon: "text-[#C4B5FD] bg-[#8B5CF6]/[0.12]", value: "text-white" },
+  emerald: { icon: "text-[#6EE7B7] bg-[#10B981]/[0.12]", value: "text-white" },
+  amber: { icon: "text-[#FCD34D] bg-[#F59E0B]/[0.12]", value: "text-white" },
   sky: { icon: "text-sky-300 bg-sky-400/12", value: "text-white" },
 };
 
@@ -59,9 +59,9 @@ const contentTone: Record<
   string,
   { tile: string; icon: typeof PlayIcon }
 > = {
-  쇼츠: { tile: "bg-[#8B5CF6]/14 text-[#C4B5FD]", icon: PlayIcon },
-  카드뉴스: { tile: "bg-[#10B981]/14 text-[#6EE7B7]", icon: InstagramIcon },
-  블로그: { tile: "bg-[#F59E0B]/14 text-[#FCD34D]", icon: SparkIcon },
+  쇼츠: { tile: "bg-[#8B5CF6]/[0.14] text-[#C4B5FD]", icon: PlayIcon },
+  카드뉴스: { tile: "bg-[#10B981]/[0.14] text-[#6EE7B7]", icon: InstagramIcon },
+  블로그: { tile: "bg-[#F59E0B]/[0.14] text-[#FCD34D]", icon: SparkIcon },
 };
 
 export default function Dashboard({
@@ -445,7 +445,7 @@ export default function Dashboard({
         </section>
 
         {/* ── 셔니 제안 ─────────────────────────────── */}
-        <section className="relative overflow-hidden rounded-2xl border border-[#8B5CF6]/25 bg-gradient-to-br from-[#8B5CF6]/16 via-[#131A2A]/70 to-[#10B981]/8 p-4">
+        <section className="relative overflow-hidden rounded-2xl border border-[#8B5CF6]/25 bg-gradient-to-br from-[#8B5CF6]/[0.16] via-[#131A2A]/70 to-[#10B981]/[0.08] p-4">
           <div className="pointer-events-none absolute -bottom-16 -right-10 h-40 w-40 rounded-full bg-[#8B5CF6]/20 blur-3xl" />
           <div className="flex items-start gap-3">
             <AssistantAvatar id="shiny" size={36} showStatus />

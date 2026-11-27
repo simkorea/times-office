@@ -126,7 +126,7 @@ export default function App() {
                   className={cn(
                     "group flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition",
                     active
-                      ? "border-[#8B5CF6]/35 bg-gradient-to-r from-[#8B5CF6]/18 to-transparent text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+                      ? "border-[#8B5CF6]/35 bg-gradient-to-r from-[#8B5CF6]/[0.18] to-transparent text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
                       : "border-transparent text-slate-400 hover:bg-white/[0.03] hover:text-slate-200",
                   )}
                 >
@@ -223,7 +223,7 @@ export default function App() {
 
         {/* ── 본문 ──────────────────────────────────────── */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line/60 bg-[#0B0F19]/88 px-4 backdrop-blur-xl md:h-16 md:px-8">
+          <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line/60 bg-[#0B0F19]/[0.88] px-4 backdrop-blur-xl md:h-16 md:px-8">
             <div className="flex min-w-0 items-center gap-2.5 md:gap-3">
               <span className="md:hidden">
                 <BrandMark size={30} />
@@ -279,7 +279,7 @@ export default function App() {
                 className={cn(
                   "relative grid h-9 w-9 place-items-center rounded-full border transition",
                   privacy
-                    ? "border-[#F59E0B]/55 bg-[#F59E0B]/18 text-[#FCD34D] shadow-[0_0_0_3px_rgba(245,158,11,0.08)]"
+                    ? "border-[#F59E0B]/55 bg-[#F59E0B]/[0.18] text-[#FCD34D] shadow-[0_0_0_3px_rgba(245,158,11,0.08)]"
                     : "border-line/80 bg-white/[0.03] text-slate-400 hover:text-slate-200",
                 )}
               >

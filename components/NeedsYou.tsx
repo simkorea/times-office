@@ -33,7 +33,7 @@ export default function NeedsYou({
         "shadow-[inset_0_1px_0_rgba(253,230,138,0.14),0_24px_60px_-44px_rgba(245,158,11,0.5)]",
       )}
     >
-      <div className="pointer-events-none absolute inset-x-8 -top-10 h-16 rounded-full bg-[#F59E0B]/12 blur-2xl" />
+      <div className="pointer-events-none absolute inset-x-8 -top-10 h-16 rounded-full bg-[#F59E0B]/[0.12] blur-2xl" />
 
       {/* ── 헤더 (접기/펼치기) ─────────────────────── */}
       <button
@@ -162,7 +162,7 @@ export default function NeedsYou({
                       onClick={() =>
                         onCommand(active.assistant, active.prefill)
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#F59E0B]/45 bg-[#F59E0B]/18 px-2.5 py-1.5 text-[10.5px] font-bold text-[#FEF3C7] transition hover:bg-[#F59E0B]/28"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#F59E0B]/45 bg-[#F59E0B]/[0.18] px-2.5 py-1.5 text-[10.5px] font-bold text-[#FEF3C7] transition hover:bg-[#F59E0B]/[0.28]"
                     >
                       <SendIcon className="h-3 w-3" />
                       {active.cta}

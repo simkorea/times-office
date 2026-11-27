@@ -143,10 +143,10 @@ function PublicBoard({
       className="group absolute z-20 transition"
       style={{ left: "32%", top: "1.3%", width: "31%", height: "11.4%" }}
     >
-      <span className="pointer-events-none absolute -inset-2 -z-10 rounded-xl bg-[#8B5CF6]/18 blur-lg" />
+      <span className="pointer-events-none absolute -inset-2 -z-10 rounded-xl bg-[#8B5CF6]/[0.18] blur-lg" />
       <span
         className={cn(
-          "relative flex h-full w-full flex-col justify-center gap-[2px] overflow-hidden rounded-[5px] border bg-[#070B14]/88 px-1.5 py-[3px] text-left shadow-[0_10px_24px_-12px_rgba(0,0,0,0.95)] backdrop-blur-[2px] transition md:rounded-md md:px-2 md:py-1.5",
+          "relative flex h-full w-full flex-col justify-center gap-[2px] overflow-hidden rounded-[5px] border bg-[#070B14]/[0.88] px-1.5 py-[3px] text-left shadow-[0_10px_24px_-12px_rgba(0,0,0,0.95)] backdrop-blur-[2px] transition md:rounded-md md:px-2 md:py-1.5",
           active
             ? "border-emerald-300/70 shadow-[0_0_0_1px_rgba(16,185,129,0.25),0_14px_30px_-14px_rgba(16,185,129,0.85)]"
             : "border-white/20 group-hover:border-emerald-300/60",
@@ -251,7 +251,7 @@ function DetailCard({
     const staff = friendOffice.staff.find((s) => s.id === selected)!;
     return (
       <div className="card p-4" data-testid={`friend-staff-${staff.id}`}>
-        <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#8B5CF6]/18 blur-2xl" />
+        <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#8B5CF6]/[0.18] blur-2xl" />
         <div className="relative flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
@@ -302,10 +302,10 @@ function DetailCard({
   if (selected === "lounge") {
     return (
       <div className="card p-4" data-testid="friend-place-lounge">
-        <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#F59E0B]/14 blur-2xl" />
+        <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#F59E0B]/[0.14] blur-2xl" />
         <div className="relative flex items-center gap-1.5">
           <p className="text-[15px] font-extrabold text-slate-100">라운지</p>
-          <span className="rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/12 px-2 py-[2px] text-[9px] font-semibold leading-none text-[#FCD34D]">
+          <span className="rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/[0.12] px-2 py-[2px] text-[9px] font-semibold leading-none text-[#FCD34D]">
             휴게 공간
           </span>
         </div>
@@ -723,7 +723,7 @@ export default function FriendOffice() {
                 className={cn(
                   "rounded-lg px-0.5 py-1.5 text-[9px] font-semibold transition sm:text-[9.5px]",
                   selected === t
-                    ? "bg-[#8B5CF6]/18 text-[#DDD6FE] ring-1 ring-inset ring-[#8B5CF6]/35"
+                    ? "bg-[#8B5CF6]/[0.18] text-[#DDD6FE] ring-1 ring-inset ring-[#8B5CF6]/35"
                     : "text-slate-500 hover:text-slate-300",
                 )}
               >

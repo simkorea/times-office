@@ -302,7 +302,7 @@ export default function CommandCenter({
                         {m.time}
                       </span>
                     </div>
-                    <div className="rounded-2xl rounded-br-md border border-[#8B5CF6]/30 bg-gradient-to-br from-[#8B5CF6]/22 to-[#6D28D9]/10 px-3.5 py-2.5">
+                    <div className="rounded-2xl rounded-br-md border border-[#8B5CF6]/30 bg-gradient-to-br from-[#8B5CF6]/[0.22] to-[#6D28D9]/10 px-3.5 py-2.5">
                       <p className="whitespace-pre-line text-[12px] leading-[1.65] text-[#EDE9FE]">
                         <MaskedText>{m.text}</MaskedText>
                       </p>
@@ -345,7 +345,7 @@ export default function CommandCenter({
       </div>
 
       {/* ── 입력창 ─────────────────────────────────── */}
-      <div className="shrink-0 border-t border-line/70 bg-[#0A0E17]/92 px-4 pb-3 pt-2.5 backdrop-blur md:px-8">
+      <div className="shrink-0 border-t border-line/70 bg-[#0A0E17]/[0.92] px-4 pb-3 pt-2.5 backdrop-blur md:px-8">
         <div className="mx-auto w-full max-w-[860px]">
           <div className="mb-2 flex items-start gap-1.5 rounded-xl border border-[#F59E0B]/25 bg-[#F59E0B]/[0.07] px-2.5 py-2">
             <AlertIcon className="mt-[1px] h-3 w-3 shrink-0 text-[#F59E0B]" />
@@ -366,8 +366,8 @@ export default function CommandCenter({
                     "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold transition",
                     active
                       ? id === "shiny"
-                        ? "border-[#8B5CF6]/50 bg-[#8B5CF6]/16 text-[#DDD6FE]"
-                        : "border-[#10B981]/50 bg-[#10B981]/16 text-[#A7F3D0]"
+                        ? "border-[#8B5CF6]/50 bg-[#8B5CF6]/[0.16] text-[#DDD6FE]"
+                        : "border-[#10B981]/50 bg-[#10B981]/[0.16] text-[#A7F3D0]"
                       : "border-line/80 bg-white/[0.02] text-slate-500",
                   )}
                 >

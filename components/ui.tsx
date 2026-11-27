@@ -5,9 +5,9 @@ import { cn } from "@/lib/cn";
 export { cn };
 
 const tones: Record<string, string> = {
-  purple: "border-[#8B5CF6]/30 bg-[#8B5CF6]/12 text-[#C4B5FD]",
-  emerald: "border-[#10B981]/30 bg-[#10B981]/12 text-[#6EE7B7]",
-  amber: "border-[#F59E0B]/30 bg-[#F59E0B]/12 text-[#FCD34D]",
+  purple: "border-[#8B5CF6]/30 bg-[#8B5CF6]/[0.12] text-[#C4B5FD]",
+  emerald: "border-[#10B981]/30 bg-[#10B981]/[0.12] text-[#6EE7B7]",
+  amber: "border-[#F59E0B]/30 bg-[#F59E0B]/[0.12] text-[#FCD34D]",
   rose: "border-rose-500/30 bg-rose-500/12 text-rose-300",
   sky: "border-sky-400/30 bg-sky-400/12 text-sky-300",
   slate: "border-line bg-white/[0.04] text-slate-400",

@@ -33,19 +33,19 @@ export const FIGURE_SKIN: Record<
     glow: "bg-[#8B5CF6]/45",
     label: "border-[#A78BFA]/40 bg-[#1A1230]/85 text-[#E9D5FF]",
     ring: "ring-[#A78BFA]/60",
-    bubble: "border-[#A78BFA]/45 bg-[#160F2B]/88 text-[#E9D5FF]",
+    bubble: "border-[#A78BFA]/45 bg-[#160F2B]/[0.88] text-[#E9D5FF]",
     tail: "border-[#A78BFA]/45 bg-[#160F2B]",
   },
   emerald: {
     glow: "bg-[#10B981]/40",
     label: "border-[#34D399]/40 bg-[#06251E]/85 text-[#A7F3D0]",
     ring: "ring-[#34D399]/60",
-    bubble: "border-[#34D399]/45 bg-[#06231C]/88 text-[#A7F3D0]",
+    bubble: "border-[#34D399]/45 bg-[#06231C]/[0.88] text-[#A7F3D0]",
     tail: "border-[#34D399]/45 bg-[#06231C]",
   },
   sky: {
     glow: "bg-sky-400/40",
-    label: "border-sky-300/40 bg-[#04121C]/88 text-sky-100",
+    label: "border-sky-300/40 bg-[#04121C]/[0.88] text-sky-100",
     ring: "ring-sky-300/60",
     bubble: "border-sky-400/50 bg-[#04202F]/90 text-sky-100",
     tail: "border-sky-400/50 bg-[#04202F]",
@@ -54,7 +54,7 @@ export const FIGURE_SKIN: Record<
     glow: "bg-[#F59E0B]/40",
     label: "border-[#FBBF24]/40 bg-[#231706]/90 text-[#FDE68A]",
     ring: "ring-[#FBBF24]/60",
-    bubble: "border-[#F59E0B]/50 bg-[#231706]/92 text-[#FDE68A]",
+    bubble: "border-[#F59E0B]/50 bg-[#231706]/[0.92] text-[#FDE68A]",
     tail: "border-[#F59E0B]/50 bg-[#231706]",
   },
 };
@@ -356,13 +356,13 @@ export function Room709({
         "group absolute z-10 cursor-pointer rounded-xl border border-dashed backdrop-blur-[1px] transition focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-300/60",
         active
           ? "border-sky-300/70 bg-[#06121C]/55 shadow-[0_0_24px_-10px_rgba(56,189,248,0.6)]"
-          : "border-sky-300/35 bg-[#06121C]/38 hover:border-sky-300/60 hover:bg-[#06121C]/50",
+          : "border-sky-300/35 bg-[#06121C]/[0.38] hover:border-sky-300/60 hover:bg-[#06121C]/50",
       )}
       style={ROOM709_BOX}
     >
       <span className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br from-sky-400/[0.08] via-transparent to-transparent" />
 
-      <span className="absolute left-1 top-1 flex items-center gap-1 whitespace-nowrap rounded-full border border-sky-400/45 bg-[#04121C]/88 px-1.5 py-[1px] text-[6.5px] font-bold leading-none text-sky-100 md:text-[8px]">
+      <span className="absolute left-1 top-1 flex items-center gap-1 whitespace-nowrap rounded-full border border-sky-400/45 bg-[#04121C]/[0.88] px-1.5 py-[1px] text-[6.5px] font-bold leading-none text-sky-100 md:text-[8px]">
         <span className="h-[3px] w-[3px] rounded-full bg-sky-300" />
         709호 · {residentName}
       </span>
@@ -465,7 +465,7 @@ export function ZoneSpot({
           zone.showLabel === false && "opacity-0 group-hover:opacity-100",
           active
             ? tone.chip
-            : "border-white/15 bg-[#0B0F19]/72 text-slate-200/90 group-hover:border-white/35 group-hover:text-white",
+            : "border-white/15 bg-[#0B0F19]/[0.72] text-slate-200/90 group-hover:border-white/35 group-hover:text-white",
         )}
       >
         <span
