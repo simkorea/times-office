@@ -29,9 +29,17 @@ import {
   Meter,
   cn,
 } from "@/components/ui";
+import {
+  CritterFigure,
+  Room709,
+  ZoneSpot,
+  useWalkers,
+  type Pt,
+  type Zone,
+} from "@/components/office-scene";
 import { Amount, MaskedText, PersonName, Phone, usePrivacy } from "@/lib/privacy";
 
-/** 옆 사무실 입주사 · 라운지 손님 (v0.4) */
+/** 709호 입주 피클 · 라운지 손님 */
 type VisitorId = "neighbor" | "guest";
 type CritterId = AssistantId | VisitorId;
 
@@ -60,13 +68,11 @@ const targetLabel: Record<OfficeTarget, string> = {
   desk: "대표님",
   meeting: "회의실",
   lounge: "라운지",
-  neighbor: "옆 사무실",
+  neighbor: "709호",
   guest: "라운지 손님",
 };
 
 /* ── 게임 무대 좌표 (맵 이미지 대비 %) ─────────────────── */
-
-type Pt = { x: number; y: number };
 
 const HOME: Record<AssistantId, Pt> = {
   shiny: { x: 42, y: 58 },
@@ -111,18 +117,6 @@ const STROLL: Pt[] = [
   { x: 72, y: 68 },
   { x: 88, y: 78 },
 ];
-
-type Zone = {
-  id: OfficeTarget;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  label: string;
-  tone: "purple" | "emerald" | "amber" | "sky" | "slate";
-  labelAt: "tl" | "tr" | "bl";
-  showLabel?: boolean;
-};
 
 const ZONES: Zone[] = [
   {
@@ -179,191 +173,6 @@ const ZONES: Zone[] = [
   },
 ];
 
-const zoneTone = {
-  purple: {
-    line: "border-[#A78BFA]/70",
-    fill: "bg-[#8B5CF6]/[0.09]",
-    chip: "border-[#8B5CF6]/50 bg-[#8B5CF6]/25 text-[#E9D5FF]",
-    dot: "bg-[#A78BFA]",
-  },
-  emerald: {
-    line: "border-[#34D399]/70",
-    fill: "bg-[#10B981]/[0.09]",
-    chip: "border-[#10B981]/50 bg-[#10B981]/25 text-[#A7F3D0]",
-    dot: "bg-[#34D399]",
-  },
-  amber: {
-    line: "border-[#FBBF24]/70",
-    fill: "bg-[#F59E0B]/[0.09]",
-    chip: "border-[#F59E0B]/50 bg-[#F59E0B]/25 text-[#FCD34D]",
-    dot: "bg-[#FBBF24]",
-  },
-  sky: {
-    line: "border-sky-300/70",
-    fill: "bg-sky-400/[0.09]",
-    chip: "border-sky-400/50 bg-sky-400/25 text-sky-100",
-    dot: "bg-sky-300",
-  },
-  slate: {
-    line: "border-white/50",
-    fill: "bg-white/[0.07]",
-    chip: "border-white/30 bg-white/15 text-slate-100",
-    dot: "bg-slate-300",
-  },
-} as const;
-
-const easeInOut = (t: number) =>
-  t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-
-/* ── 귀여운 클레이 마스코트 (SVG) ──────────────────────── */
-
-const CRITTER_PALETTE: Record<
-  CritterId,
-  { light: string; mid: string; dark: string }
-> = {
-  shiny: { light: "#D8CCFF", mid: "#8B5CF6", dark: "#4C1D95" },
-  flta: { light: "#B8F5DD", mid: "#10B981", dark: "#065F46" },
-  neighbor: { light: "#BAE6FD", mid: "#0EA5E9", dark: "#0C4A6E" },
-  guest: { light: "#FDE68A", mid: "#F59E0B", dark: "#78350F" },
-};
-
-function CritterSvg({ id, walking }: { id: CritterId; walking: boolean }) {
-  const { light, mid, dark } = CRITTER_PALETTE[id];
-  const uid = `cr-${id}`;
-  const body =
-    "M50 12 C76 12 91 32 91 56 C91 84 74 100 50 100 C26 100 9 84 9 56 C9 32 24 12 50 12 Z";
-
-  return (
-    <svg
-      viewBox="0 0 100 116"
-      className={cn(
-        "h-full w-full overflow-visible",
-        walking ? "animate-walk-bob" : "animate-idle-bob",
-      )}
-      aria-hidden="true"
-    >
-      <defs>
-        <radialGradient id={`${uid}-body`} cx="34%" cy="22%" r="86%">
-          <stop offset="0%" stopColor={light} />
-          <stop offset="46%" stopColor={mid} />
-          <stop offset="100%" stopColor={dark} />
-        </radialGradient>
-        <radialGradient id={`${uid}-gloss`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={`${uid}-rim`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.5" />
-          <stop offset="42%" stopColor="#FFFFFF" stopOpacity="0.02" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.26" />
-        </linearGradient>
-        <radialGradient id={`${uid}-shade`} cx="50%" cy="100%" r="62%">
-          <stop offset="0%" stopColor={dark} stopOpacity="0.6" />
-          <stop offset="100%" stopColor={dark} stopOpacity="0" />
-        </radialGradient>
-        <clipPath id={`${uid}-clip`}>
-          <path d={body} />
-        </clipPath>
-      </defs>
-
-      {/* 발 */}
-      <ellipse cx="35" cy="103" rx="11.5" ry="7.5" fill={dark} />
-      <ellipse cx="65" cy="103" rx="11.5" ry="7.5" fill={dark} />
-
-      {/* 안테나 */}
-      <path
-        d="M50 15 L50 5"
-        stroke={mid}
-        strokeWidth="3.4"
-        strokeLinecap="round"
-      />
-      <circle cx="50" cy="3" r="8" fill={light} opacity="0.22" />
-      <circle cx="50" cy="3" r="4.4" fill={light} />
-
-      {/* 팔 */}
-      <ellipse cx="9" cy="63" rx="7.2" ry="9" fill={mid} />
-      <ellipse cx="91" cy="63" rx="7.2" ry="9" fill={mid} />
-
-      {/* 몸통 */}
-      <path d={body} fill={`url(#${uid}-body)`} />
-      <g clipPath={`url(#${uid}-clip)`}>
-        <ellipse cx="50" cy="106" rx="54" ry="36" fill={`url(#${uid}-shade)`} />
-        <ellipse cx="35" cy="33" rx="18" ry="12" fill={`url(#${uid}-gloss)`} />
-        <ellipse cx="50" cy="16" rx="26" ry="6" fill="#FFFFFF" opacity="0.16" />
-      </g>
-      <path d={body} fill="none" stroke="#FFFFFF" strokeOpacity="0.3" strokeWidth="1.4" />
-
-      {/* 눈 */}
-      <g
-        className="animate-blink-eye"
-        style={{ transformBox: "fill-box", transformOrigin: "center" }}
-      >
-        <ellipse cx="37" cy="52" rx="8.6" ry="10.4" fill="#0D0A18" />
-        <ellipse cx="63" cy="52" rx="8.6" ry="10.4" fill="#0D0A18" />
-        <circle cx="33.8" cy="47.6" r="3.1" fill="#FFFFFF" opacity="0.95" />
-        <circle cx="59.8" cy="47.6" r="3.1" fill="#FFFFFF" opacity="0.95" />
-        <circle cx="40.2" cy="56.2" r="1.7" fill={light} opacity="0.8" />
-        <circle cx="66.2" cy="56.2" r="1.7" fill={light} opacity="0.8" />
-      </g>
-
-      {/* 볼터치 */}
-      <ellipse cx="23.5" cy="66" rx="7.2" ry="4.2" fill="#FB7185" opacity="0.45" />
-      <ellipse cx="76.5" cy="66" rx="7.2" ry="4.2" fill="#FB7185" opacity="0.45" />
-
-      {/* 입 */}
-      <path
-        d="M43 64.5 q7 6.5 14 0"
-        stroke="#2C1533"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        fill="none"
-        opacity="0.72"
-      />
-    </svg>
-  );
-}
-
-function SpeechBubble({
-  children,
-  tone,
-}: {
-  children: React.ReactNode;
-  tone: CritterId;
-}) {
-  const skin =
-    tone === "shiny"
-      ? "border-[#A78BFA]/45 bg-[#160F2B]/88 text-[#E9D5FF]"
-      : tone === "flta"
-        ? "border-[#34D399]/45 bg-[#06231C]/88 text-[#A7F3D0]"
-        : tone === "neighbor"
-          ? "border-sky-400/50 bg-[#04202F]/90 text-sky-100"
-          : "border-[#F59E0B]/50 bg-[#231706]/92 text-[#FDE68A]";
-  const tail =
-    tone === "shiny"
-      ? "border-[#A78BFA]/45 bg-[#160F2B]"
-      : tone === "flta"
-        ? "border-[#34D399]/45 bg-[#06231C]"
-        : tone === "neighbor"
-          ? "border-sky-400/50 bg-[#04202F]"
-          : "border-[#F59E0B]/50 bg-[#231706]";
-  return (
-    <div
-      className={cn(
-        "relative rounded-[9px] border px-1.5 py-[4px] text-center text-[7px] font-semibold leading-[1.3] shadow-[0_10px_20px_-12px_rgba(0,0,0,0.9)] break-keep whitespace-pre-line backdrop-blur-md md:rounded-[10px] md:px-2 md:py-[5px] md:text-[9px]",
-        skin,
-      )}
-    >
-      {children}
-      <span
-        className={cn(
-          "absolute -bottom-[4.5px] left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 rounded-[1px] border-b border-r",
-          tail,
-        )}
-      />
-    </div>
-  );
-}
-
 function Critter({
   id,
   pos,
@@ -384,160 +193,34 @@ function Critter({
   warn?: boolean;
 }) {
   const a = assistants[id];
-  const isShiny = id === "shiny";
-
   return (
-    <div
-      className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
-      style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-    >
-      {/* 선택 발광 */}
-      {selected && (
-        <span
-          className={cn(
-            "pointer-events-none absolute left-1/2 top-1/2 -z-10 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full blur-xl md:h-24 md:w-24",
-            isShiny ? "bg-[#8B5CF6]/45" : "bg-[#10B981]/40",
-          )}
-        />
-      )}
-
-      {/* 말풍선 */}
-      <div className="absolute bottom-[calc(100%+5px)] left-1/2 w-max max-w-[72px] -translate-x-1/2 md:max-w-[90px]">
-        <SpeechBubble tone={id}>{bubble}</SpeechBubble>
-      </div>
-
-      {/* 감정 이모지 */}
-      {cheer && (
-        <span className="animate-cheer absolute -top-7 left-1/2 -translate-x-1/2 text-[13px] md:text-[16px]">
-          {cheer}
-        </span>
-      )}
-
-      {/* 캐릭터 */}
-      <button
-        onClick={onSelect}
-        aria-label={`${a.name} 상세 보기`}
-        aria-pressed={selected}
-        className="pointer-events-auto group relative block w-[32px] outline-none md:w-[44px]"
-      >
-        <span
-          className={cn(
-            "absolute bottom-[1px] left-1/2 h-[5px] w-[58%] -translate-x-1/2 rounded-[50%] bg-black/45 blur-[2px] md:h-[7px]",
-            walking && "animate-shadow-bob",
-          )}
-        />
-        <span
-          className={cn(
-            "relative block",
-            selected && "drop-shadow-[0_0_8px_rgba(255,255,255,0.35)]",
-          )}
-        >
-          <CritterSvg id={id} walking={walking} />
-        </span>
-
-        {/* 자음 배지 */}
-        <span
-          className={cn(
-            "absolute -bottom-0.5 -right-1 grid h-[13px] w-[13px] place-items-center rounded-full border border-white/30 bg-[#0B0F19] text-[7px] font-bold leading-none text-white shadow-md md:h-4 md:w-4 md:text-[8.5px]",
-            isShiny ? "ring-1 ring-[#A78BFA]/60" : "ring-1 ring-[#34D399]/60",
-          )}
-        >
-          {a.glyph}
-        </span>
-
-        {/* 경고 배지 */}
-        {warn && (
-          <span className="animate-badge-bob absolute -right-2 top-[38%] grid h-[15px] w-[15px] place-items-center rounded-full bg-[#F59E0B] text-[10px] font-black leading-none text-[#3A2400] shadow-[0_0_12px_rgba(245,158,11,0.9)] md:h-[18px] md:w-[18px] md:text-[11px]">
-            !
-          </span>
-        )}
-      </button>
-
-      {/* 이름표 */}
-      <span
-        className={cn(
-          "pointer-events-none absolute left-1/2 top-[calc(100%+2px)] -translate-x-1/2 whitespace-nowrap rounded-full border px-1.5 py-[1px] text-[7px] font-bold leading-none backdrop-blur-sm md:px-2 md:py-[2px] md:text-[8.5px]",
-          isShiny
-            ? "border-[#A78BFA]/40 bg-[#1A1230]/85 text-[#E9D5FF]"
-            : "border-[#34D399]/40 bg-[#06251E]/85 text-[#A7F3D0]",
-        )}
-      >
-        {a.name}
-      </span>
-    </div>
+    <CritterFigure
+      tone={id === "shiny" ? "violet" : "emerald"}
+      name={a.name}
+      glyph={a.glyph}
+      bubble={bubble}
+      pos={pos}
+      walking={walking}
+      selected={selected}
+      onSelect={onSelect}
+      cheer={cheer}
+      warn={warn}
+    />
   );
 }
 
-/* ── 옆 사무실 · 라운지 손님 (v0.4) ─────────────────── */
+/* ── 709호 입주 피클 · 라운지 손님 ───────────────────── */
 
-/* 옆 사무실 안에서 옮겨 다니는 자리 (방 이름표를 가리지 않게 아래쪽으로) */
+/* 709호 안에서 옮겨 다니는 자리 (방 이름표·하단 핸들 표시를 가리지 않게) */
 const NEIGHBOR_SPOTS: Pt[] = [
-  { x: 76.5, y: 19.5 },
-  { x: 88, y: 17.5 },
-  { x: 81.5, y: 22 },
+  { x: 76.5, y: 20.5 },
+  { x: 88.5, y: 19 },
+  { x: 82, y: 24 },
 ];
 const GUEST_SPOT: Pt = { x: 91.5, y: 57.5 };
 
-function NeighborRoom({
-  active,
-  demo,
-  onSelect,
-}: {
-  active: boolean;
-  demo: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onSelect}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-      aria-label="옆 사무실 상세 보기"
-      aria-pressed={active}
-      className={cn(
-        "group absolute z-10 cursor-pointer rounded-xl border border-dashed backdrop-blur-[1px] transition focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-300/60",
-        active
-          ? "border-sky-300/70 bg-[#06121C]/55 shadow-[0_0_24px_-10px_rgba(56,189,248,0.6)]"
-          : "border-sky-300/35 bg-[#06121C]/38 hover:border-sky-300/60 hover:bg-[#06121C]/50",
-      )}
-      style={{ left: "69.5%", top: "1.5%", width: "29%", height: "27%" }}
-    >
-      <span className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br from-sky-400/[0.08] via-transparent to-transparent" />
-
-      <span className="absolute left-1 top-1 flex items-center gap-1 rounded-full border border-sky-400/45 bg-[#04121C]/88 px-1.5 py-[1px] text-[6.5px] font-bold leading-none text-sky-100 md:text-[8px]">
-        <span className="h-[3px] w-[3px] rounded-full bg-sky-300" />
-        옆 사무실 · 402호
-      </span>
-      <span className="absolute right-1 top-1 rounded-full border border-white/15 bg-[#0B0F19]/85 px-1.5 py-[1px] text-[6px] font-semibold leading-none text-slate-300 md:text-[7.5px]">
-        {demo ? "데모 입주" : "입주 대기"}
-      </span>
-
-      <span className="absolute -left-[6px] top-1/2 grid h-3 w-3 -translate-y-1/2 place-items-center rounded-full border border-sky-300/50 bg-[#04121C] text-[6px] leading-none text-sky-200 md:h-4 md:w-4 md:text-[8px]">
-        ↔
-      </span>
-
-      {!demo && (
-        <span className="absolute inset-x-2 bottom-2.5 flex flex-col items-center gap-[2px] rounded-md border border-white/10 bg-white/[0.04] px-1 py-[3px] text-center">
-          <span className="text-[6px] font-semibold leading-tight text-slate-200/90 md:text-[7.5px]">
-            3명 저장 · 공유 범위 설정 시 활성화
-          </span>
-          <span className="text-[5px] leading-none text-slate-500 md:text-[6.5px]">
-            데모로 미리 볼 수 있어요
-          </span>
-        </span>
-      )}
-    </div>
-  );
-}
-
+/** 라운지 손님 — 화면 안에서만 노는 데모 캐릭터 */
 function Visitor({
-  id,
   pos,
   bubble,
   label,
@@ -546,7 +229,6 @@ function Visitor({
   onSelect,
   moving,
 }: {
-  id: VisitorId;
   pos: Pt;
   bubble: string;
   label: string;
@@ -555,67 +237,20 @@ function Visitor({
   onSelect: () => void;
   moving?: boolean;
 }) {
-  const isNeighbor = id === "neighbor";
   return (
-    <div
-      className="pointer-events-none absolute z-40 -translate-x-1/2 -translate-y-1/2"
-      style={{
-        left: `${pos.x}%`,
-        top: `${pos.y}%`,
-        transition: moving
-          ? "left 2400ms ease-in-out, top 2400ms ease-in-out"
-          : undefined,
-      }}
-    >
-      {selected && (
-        <span
-          className={cn(
-            "pointer-events-none absolute left-1/2 top-1/2 -z-10 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full blur-xl md:h-20 md:w-20",
-            isNeighbor ? "bg-sky-400/40" : "bg-[#F59E0B]/40",
-          )}
-        />
-      )}
-
-      <div className="absolute bottom-[calc(100%+5px)] left-1/2 w-max max-w-[74px] -translate-x-1/2 md:max-w-[96px]">
-        <SpeechBubble tone={id}>{bubble}</SpeechBubble>
-      </div>
-
-      <button
-        onClick={onSelect}
-        aria-label={`${label} 상세 보기`}
-        aria-pressed={selected}
-        className="pointer-events-auto group relative block w-[26px] outline-none md:w-[34px]"
-      >
-        <span className="absolute bottom-[1px] left-1/2 h-[4px] w-[58%] -translate-x-1/2 rounded-[50%] bg-black/45 blur-[2px] md:h-[6px]" />
-        <span
-          className={cn(
-            "relative block",
-            selected && "drop-shadow-[0_0_8px_rgba(255,255,255,0.35)]",
-          )}
-        >
-          <CritterSvg id={id} walking={false} />
-        </span>
-        <span
-          className={cn(
-            "absolute -bottom-0.5 -right-1 grid h-[13px] w-[13px] place-items-center rounded-full border border-white/30 bg-[#0B0F19] text-[7px] font-bold leading-none text-white shadow-md md:h-4 md:w-4 md:text-[8.5px]",
-            isNeighbor ? "ring-1 ring-sky-300/60" : "ring-1 ring-[#FBBF24]/60",
-          )}
-        >
-          {glyph}
-        </span>
-      </button>
-
-      <span
-        className={cn(
-          "pointer-events-none absolute left-1/2 top-[calc(100%+2px)] w-max -translate-x-1/2 whitespace-nowrap rounded-full border px-1.5 py-[1px] text-[6.5px] font-bold leading-none backdrop-blur-sm md:px-2 md:py-[2px] md:text-[8px]",
-          isNeighbor
-            ? "border-sky-300/40 bg-[#04121C]/88 text-sky-100"
-            : "border-[#FBBF24]/40 bg-[#231706]/90 text-[#FDE68A]",
-        )}
-      >
-        {label} · 데모
-      </span>
-    </div>
+    <CritterFigure
+      tone="amber"
+      name={label}
+      glyph={glyph}
+      bubble={bubble}
+      pos={pos}
+      selected={selected}
+      onSelect={onSelect}
+      size="sm"
+      z={40}
+      transitionMs={moving ? 2400 : undefined}
+      labelSuffix=" · 데모"
+    />
   );
 }
 
@@ -695,64 +330,6 @@ function WallBoard({
           <span className="text-[#6EE7B7]">방문 2</span>
           <span className="text-[#FCD34D]">소진 23,361</span>
         </span>
-      </span>
-    </button>
-  );
-}
-
-/* ── 구역 터치 영역 ───────────────────────────────────── */
-
-function ZoneSpot({
-  zone,
-  active,
-  onSelect,
-}: {
-  zone: Zone;
-  active: boolean;
-  onSelect: () => void;
-}) {
-  const tone = zoneTone[zone.tone];
-  const labelPos =
-    zone.labelAt === "tl"
-      ? "left-1 top-1"
-      : zone.labelAt === "tr"
-        ? "right-1 top-1"
-        : "bottom-1 left-1";
-  return (
-    <button
-      onClick={onSelect}
-      aria-label={`${zone.label} 상세 보기`}
-      aria-pressed={active}
-      className={cn(
-        "group absolute z-10 rounded-lg border transition",
-        active
-          ? cn(tone.line, tone.fill)
-          : "border-transparent hover:border-white/35 hover:bg-white/[0.06]",
-      )}
-      style={{
-        left: `${zone.x}%`,
-        top: `${zone.y}%`,
-        width: `${zone.w}%`,
-        height: `${zone.h}%`,
-      }}
-    >
-      <span
-        className={cn(
-          "absolute flex items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-[1.5px] text-[6.5px] font-bold leading-none tracking-tight shadow-[0_6px_14px_-8px_rgba(0,0,0,0.9)] backdrop-blur-[2px] transition md:px-2 md:py-[2.5px] md:text-[8.5px]",
-          labelPos,
-          zone.showLabel === false && "opacity-0 group-hover:opacity-100",
-          active
-            ? tone.chip
-            : "border-white/15 bg-[#0B0F19]/72 text-slate-200/90 group-hover:border-white/35 group-hover:text-white",
-        )}
-      >
-        <span
-          className={cn(
-            "h-[3px] w-[3px] rounded-full md:h-1 md:w-1",
-            active ? "bg-current" : tone.dot,
-          )}
-        />
-        {zone.label}
       </span>
     </button>
   );
@@ -1308,65 +885,95 @@ function LoungeDetail({
   );
 }
 
-/* ── 옆 사무실 상세 (v0.4) ────────────────────────────── */
+/* ── 709호 상세 (입주 완료 · 위시현) ─────────────────── */
 
-function NeighborDetail({
-  demo,
-  onToggleDemo,
+function Room709Detail({
   onGoCommand,
 }: {
-  demo: boolean;
-  onToggleDemo: () => void;
   onGoCommand: (id: AssistantId) => void;
 }) {
+  const resident = neighborOffice.resident;
+  const waiting = neighborOffice.residents.filter((r) => r.status === "waiting");
+
   return (
-    <div className="card p-4" data-testid="neighbor-detail">
+    <div className="card p-4" data-testid="room-709-detail">
       <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-sky-400/14 blur-2xl" />
-      <div className="relative flex items-start justify-between">
-        <div>
+      <div className="relative flex items-start justify-between gap-2">
+        <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <p className="text-[15px] font-extrabold text-slate-100">옆 사무실</p>
-            <Badge tone="sky">{neighborOffice.room}</Badge>
+            <p className="text-[15px] font-extrabold text-slate-100">709호</p>
+            <Badge tone="sky">{neighborOffice.building}</Badge>
           </div>
           <p className="mt-0.5 text-[10.5px] text-slate-500">
-            {neighborOffice.building} 입주사 · 친한 사이 피클이 들어오는 방
+            친한 사이 피클이 입주한 방 · {neighborOffice.purpose}
           </p>
         </div>
-        <Badge tone={demo ? "emerald" : "slate"} dot>
-          {demo ? "데모 입주 중" : neighborOffice.state}
+        <Badge tone="emerald" dot>
+          {neighborOffice.state}
         </Badge>
       </div>
 
-      <div className="relative mt-3 rounded-xl border border-sky-400/25 bg-sky-400/[0.06] px-2.5 py-2">
-        <p className="text-[10.5px] font-semibold leading-snug text-sky-100">
-          지금은 세 분 모두 공유 범위가 <b>‘모르는 사이(Stranger)’</b>라 입주
-          대기 상태입니다.
-        </p>
-        <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
-          {neighborOffice.activation}
-        </p>
-        <p className="mt-1.5 flex items-center gap-1 text-[9px] text-slate-500">
-          <MapPinIcon className="h-2.5 w-2.5" />
-          설정 위치 · {neighborOffice.where}
-        </p>
+      <div className="relative mt-3 rounded-xl border border-sky-400/25 bg-sky-400/[0.06] px-2.5 py-2.5">
+        <div className="flex items-center gap-2">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#7DD3FC]/35 to-[#0C4A6E]/40 text-[12px] font-bold text-sky-100">
+            {resident.glyph}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-[12px] font-extrabold text-slate-100">
+                입주자 · {resident.name}
+              </span>
+              <span className="num text-[9.5px] text-slate-400">
+                {resident.handle}
+              </span>
+              <Badge tone="sky">{disclosureLabel[resident.disclosure]}</Badge>
+            </div>
+            <p className="mt-0.5 text-[9.5px] text-slate-500">{resident.note}</p>
+          </div>
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+          <span className="text-[8.5px] font-semibold tracking-[0.12em] text-slate-500">
+            가능한 협업
+          </span>
+          {resident.cans.map((c) => (
+            <span
+              key={c}
+              className="rounded-full border border-sky-400/25 bg-sky-400/[0.07] px-2 py-[2px] text-[9.5px] font-semibold text-sky-100/90"
+            >
+              {c}
+            </span>
+          ))}
+        </div>
+
+        <div className="mt-2 flex flex-wrap gap-1">
+          {resident.bubbles.map((b) => (
+            <span
+              key={b}
+              className="rounded-full border border-white/[0.07] bg-white/[0.03] px-2 py-[2px] text-[9px] text-slate-300/90"
+            >
+              “{b}”
+            </span>
+          ))}
+        </div>
       </div>
 
       <div className="relative mt-3">
         <p className="text-[9px] font-semibold tracking-[0.12em] text-slate-500">
-          입주사 대기 명단 {neighborOffice.residents.length}명
+          입주 대기 {waiting.length}명 · 공유 범위 ‘모르는 사이’
         </p>
         <ul className="mt-1.5 space-y-1.5">
-          {neighborOffice.residents.map((r) => (
+          {waiting.map((r) => (
             <li
-              key={r.name}
+              key={r.handle}
               className="flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-2.5 py-2"
             >
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-sky-400/30 to-sky-700/30 text-[10px] font-bold text-sky-100">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-slate-600/40 to-slate-800/40 text-[10px] font-bold text-slate-200">
                 {r.name.slice(0, 1)}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1">
-                  <span className="truncate text-[11px] font-semibold text-slate-200">
+                  <span className="truncate text-[11px] font-semibold text-slate-300">
                     {r.name}
                   </span>
                   <span className="num shrink-0 text-[9px] text-slate-500">
@@ -1381,66 +988,28 @@ function NeighborDetail({
             </li>
           ))}
         </ul>
+        <p className="mt-1.5 text-[9px] leading-relaxed text-slate-500">
+          공유 범위를 ‘친한 사이’로 올리면 그 피클도 이 방으로 들어옵니다
+          (설정 위치 · {neighborOffice.where}).
+        </p>
       </div>
 
-      <div className="relative mt-3 flex flex-wrap items-center gap-1">
-        <span className="text-[8.5px] font-semibold tracking-[0.12em] text-slate-600">
-          이 방에서
-        </span>
-        {neighborOffice.joins.map((j) => (
-          <span
-            key={j}
-            className="rounded-full border border-sky-400/25 bg-sky-400/[0.07] px-2 py-[2px] text-[9.5px] font-semibold text-sky-100/90"
-          >
-            {j}
-          </span>
-        ))}
-      </div>
-
-      <button
-        onClick={onToggleDemo}
-        aria-pressed={demo}
-        aria-label="데모 입주사 체험 토글"
-        className={cn(
-          "relative mt-3 flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-[11px] font-bold transition",
-          demo
-            ? "border-sky-400/55 bg-sky-400/15 text-sky-100"
-            : "border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-sky-400/35",
-        )}
+      <a
+        href="/709"
+        target="_blank"
+        rel="noreferrer"
+        className="relative mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-400/12 py-2.5 text-[11.5px] font-bold text-sky-100 transition hover:bg-sky-400/20"
       >
-        <span className="flex items-center gap-1.5">
-          <span
-            className={cn(
-              "relative inline-flex h-4 w-7 items-center rounded-full border transition",
-              demo
-                ? "border-sky-300/60 bg-sky-400/40"
-                : "border-white/15 bg-white/[0.06]",
-            )}
-          >
-            <span
-              className={cn(
-                "absolute h-2.5 w-2.5 rounded-full bg-white transition",
-                demo ? "left-[15px]" : "left-[3px]",
-              )}
-            />
-          </span>
-          데모 입주사 체험
-        </span>
-        <span className="text-[10px] font-semibold opacity-80">
-          {demo ? "ON" : "OFF"}
-        </span>
-      </button>
-      <p className="relative mt-1.5 text-[9px] leading-relaxed text-slate-500">
-        데모는 화면 안에서만 노는 샘플 캐릭터입니다. 실제 연락·공유는 일어나지
-        않습니다.
-      </p>
+        <ArrowUpRight className="h-3.5 w-3.5" />
+        위시현 님 초대 뷰(/709) 열기
+      </a>
 
       <button
         onClick={() => onGoCommand("shiny")}
-        className="relative mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#8B5CF6]/40 bg-[#8B5CF6]/15 py-2.5 text-[11.5px] font-bold text-[#DDD6FE] transition hover:bg-[#8B5CF6]/25"
+        className="relative mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#8B5CF6]/40 bg-[#8B5CF6]/15 py-2.5 text-[11.5px] font-bold text-[#DDD6FE] transition hover:bg-[#8B5CF6]/25"
       >
         <SendIcon className="h-3.5 w-3.5" />
-        셔니에게 공유 범위 정리 지시
+        셔니에게 709호 초대 뷰 정리 지시
       </button>
     </div>
   );
@@ -1584,81 +1153,16 @@ export default function OfficeMap({
 }) {
   const [selected, setSelected] = useState<OfficeTarget>("shiny");
   const [mode, setMode] = useState<Mode>("free");
-  const [pos, setPos] = useState<Record<AssistantId, Pt>>(HOME);
-  const [walking, setWalking] = useState<Record<AssistantId, boolean>>({
-    shiny: false,
-    flta: false,
-  });
   const [cheer, setCheer] = useState<Partial<Record<AssistantId, string>>>({});
-  const [visitorDemo, setVisitorDemo] = useState<{
-    neighbor: boolean;
-    guest: boolean;
-  }>({ neighbor: false, guest: false });
-  const [neighborSpot, setNeighborSpot] = useState(0);
+  const [guestDemo, setGuestDemo] = useState(false);
+  const [residentSpot, setResidentSpot] = useState(0);
+  const [residentLine, setResidentLine] = useState(0);
   const [guestLine, setGuestLine] = useState(0);
 
-  const posRef = useRef<Record<AssistantId, Pt>>(HOME);
-  const rafRef = useRef<Record<AssistantId, number | null>>({
-    shiny: null,
-    flta: null,
-  });
-  const walkingRef = useRef<Record<AssistantId, boolean>>({
-    shiny: false,
-    flta: false,
-  });
+  const { pos, walking, posRef, walkingRef, walkTo, walkVia } = useWalkers(HOME);
   const cheerTimer = useRef<number | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const privacy = usePrivacy();
-
-  const walkTo = useCallback((id: AssistantId, target: Pt) => {
-    const from = posRef.current[id];
-    const dx = target.x - from.x;
-    const dy = target.y - from.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist < 0.8) {
-      posRef.current = { ...posRef.current, [id]: target };
-      setPos(posRef.current);
-      walkingRef.current[id] = false;
-      return 0;
-    }
-    const dur = Math.min(2800, Math.max(650, dist * 70));
-    /* 살짝 휘어 걷기 — 가구를 정면으로 가로지르지 않게 */
-    const nx = -dy / dist;
-    const ny = dx / dist;
-    const bend = Math.min(7, dist * 0.3) * (id === "shiny" ? 1 : -1);
-    const cx = from.x + dx / 2 + nx * bend;
-    const cy = from.y + dy / 2 + ny * bend;
-    const start = performance.now();
-
-    if (rafRef.current[id] !== null) {
-      cancelAnimationFrame(rafRef.current[id] as number);
-    }
-    walkingRef.current[id] = true;
-    setWalking((w) => ({ ...w, [id]: true }));
-
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / dur);
-      const e = easeInOut(t);
-      const x =
-        (1 - e) * (1 - e) * from.x + 2 * (1 - e) * e * cx + e * e * target.x;
-      const y =
-        (1 - e) * (1 - e) * from.y + 2 * (1 - e) * e * cy + e * e * target.y;
-      const next = { x, y };
-      posRef.current = { ...posRef.current, [id]: next };
-      setPos(posRef.current);
-      if (t < 1) {
-        rafRef.current[id] = requestAnimationFrame(tick);
-      } else {
-        posRef.current = { ...posRef.current, [id]: target };
-        setPos(posRef.current);
-        walkingRef.current[id] = false;
-        setWalking((w) => ({ ...w, [id]: false }));
-        rafRef.current[id] = null;
-      }
-    };
-    rafRef.current[id] = requestAnimationFrame(tick);
-    return dur;
-  }, []);
 
   const flashCheer = useCallback((emoji: string) => {
     setCheer({ shiny: emoji, flta: emoji });
@@ -1672,13 +1176,12 @@ export default function OfficeMap({
       const here = posRef.current[id];
       const inside = (p: Pt) => p.x < 32.5;
       if (inside(here) !== inside(target)) {
-        const leg = walkTo(id, DOOR);
-        window.setTimeout(() => walkTo(id, target), leg + 70);
+        walkVia(id, DOOR, target);
       } else {
         walkTo(id, target);
       }
     },
-    [walkTo],
+    [walkTo, walkVia, posRef],
   );
 
   const gather = useCallback(
@@ -1730,22 +1233,18 @@ export default function OfficeMap({
     return () => window.clearInterval(timer);
   }, [mode, routeTo]);
 
-  /* 데모 입주사는 옆 사무실 안에서 천천히 자리를 옮긴다 */
+  /* 709호 입주 피클은 방 안에서 천천히 자리를 옮기고 인사를 건넨다 */
   useEffect(() => {
-    if (!visitorDemo.neighbor) {
-      setNeighborSpot(0);
-      return;
-    }
-    const timer = window.setInterval(
-      () => setNeighborSpot((i) => (i + 1) % NEIGHBOR_SPOTS.length),
-      4200,
-    );
+    const timer = window.setInterval(() => {
+      setResidentSpot((i) => (i + 1) % NEIGHBOR_SPOTS.length);
+      setResidentLine((i) => (i + 1) % neighborOffice.resident.bubbles.length);
+    }, 4600);
     return () => window.clearInterval(timer);
-  }, [visitorDemo.neighbor]);
+  }, []);
 
   /* 데모 손님은 커피챗 말풍선을 번갈아 띄운다 */
   useEffect(() => {
-    if (!visitorDemo.guest) {
+    if (!guestDemo) {
       setGuestLine(0);
       return;
     }
@@ -1754,14 +1253,10 @@ export default function OfficeMap({
       5200,
     );
     return () => window.clearInterval(timer);
-  }, [visitorDemo.guest]);
+  }, [guestDemo]);
 
   useEffect(() => {
     return () => {
-      if (rafRef.current.shiny !== null)
-        cancelAnimationFrame(rafRef.current.shiny as number);
-      if (rafRef.current.flta !== null)
-        cancelAnimationFrame(rafRef.current.flta as number);
       if (cheerTimer.current !== null) window.clearTimeout(cheerTimer.current);
     };
   }, []);
@@ -1808,8 +1303,8 @@ export default function OfficeMap({
               타임즈 오피스
             </h1>
             <p className="mt-1 text-[11px] text-slate-500">
-              셔니·플타가 일하는 사무실 — 구역·캐릭터를 눌러 상태 확인, 옆 사무실·라운지
-              손님은 데모로 체험
+              셔니·플타가 일하는 사무실 — 구역·캐릭터를 눌러 상태 확인. 709호엔
+              위시현 님이 입주했고, 라운지 손님은 데모로 체험합니다
             </p>
           </div>
           <div className="flex flex-col items-end gap-1">
@@ -1871,33 +1366,34 @@ export default function OfficeMap({
                   key={z.id}
                   zone={z}
                   active={selected === z.id}
-                  onSelect={() => select(z.id)}
+                  onSelect={() => select(z.id as OfficeTarget)}
                 />
               ))}
 
-              {/* 옆 사무실 (건물 입주사) */}
-              <NeighborRoom
+              {/* 709호 (건물 입주실 · 위시현 입주) */}
+              <Room709
                 active={selected === "neighbor"}
-                demo={visitorDemo.neighbor}
                 onSelect={() => select("neighbor")}
+                residentName={neighborOffice.resident.name}
               />
 
-              {/* 데모 입주사 · 라운지 손님 */}
-              {visitorDemo.neighbor && (
+              {/* 709호 입주 피클 · 라운지 손님 */}
+              <CritterFigure
+                tone="sky"
+                name={neighborOffice.resident.name}
+                glyph={neighborOffice.resident.glyph}
+                bubble={
+                  neighborOffice.resident.bubbles[residentLine] ??
+                  neighborOffice.resident.bubbles[0]
+                }
+                pos={NEIGHBOR_SPOTS[residentSpot]}
+                selected={selected === "neighbor"}
+                onSelect={() => select("neighbor")}
+                transitionMs={2400}
+                z={40}
+              />
+              {guestDemo && (
                 <Visitor
-                  id="neighbor"
-                  pos={NEIGHBOR_SPOTS[neighborSpot]}
-                  bubble={neighborOffice.demoLine}
-                  label="샘플 입주사"
-                  glyph="ㅇ"
-                  selected={selected === "neighbor"}
-                  onSelect={() => select("neighbor")}
-                  moving
-                />
-              )}
-              {visitorDemo.guest && (
-                <Visitor
-                  id="guest"
                   pos={GUEST_SPOT}
                   bubble={loungeGuest.lines[guestLine]}
                   label={loungeGuest.sample.name}
@@ -2001,7 +1497,7 @@ export default function OfficeMap({
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
-                  옆 사무실
+                  709호
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
@@ -2036,20 +1532,12 @@ export default function OfficeMap({
                 />
               )}
               {selected === "neighbor" && (
-                <NeighborDetail
-                  demo={visitorDemo.neighbor}
-                  onToggleDemo={() =>
-                    setVisitorDemo((v) => ({ ...v, neighbor: !v.neighbor }))
-                  }
-                  onGoCommand={onGoCommand}
-                />
+                <Room709Detail onGoCommand={onGoCommand} />
               )}
               {selected === "guest" && (
                 <GuestDetail
-                  demo={visitorDemo.guest}
-                  onToggleDemo={() =>
-                    setVisitorDemo((v) => ({ ...v, guest: !v.guest }))
-                  }
+                  demo={guestDemo}
+                  onToggleDemo={() => setGuestDemo((v) => !v)}
                   onGoCommand={onGoCommand}
                 />
               )}

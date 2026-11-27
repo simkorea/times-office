@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import {
   boardAlerts,
   contents,
+  disclosureLabel,
   kpis,
   leads,
   mediaCards,
   needsYou,
+  neighborOffice,
   officeStatus,
   reservations,
 } from "@/lib/data";
@@ -41,5 +43,16 @@ export async function GET() {
       badge: m.badge,
     })),
     alerts: boardAlerts.map((a) => ({ id: a.id, label: a.label, detail: a.detail })),
+    /* 709호 입주 현황 (친구 초대 뷰 /709는 이 API를 쓰지 않고 공개 데이터만 별도 번들) */
+    room709: {
+      room: neighborOffice.room,
+      state: neighborOffice.state,
+      resident: `${neighborOffice.resident.name} (${neighborOffice.resident.handle})`,
+      disclosure: disclosureLabel[neighborOffice.resident.disclosure],
+      waiting: neighborOffice.residents
+        .filter((r) => r.status === "waiting")
+        .map((r) => r.name),
+      friendView: "/709",
+    },
   });
 }

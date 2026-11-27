@@ -8,3 +8,4 @@ out/
 screenshots/
 tsconfig.tsbuildinfo
 __pycache__/
+verify-tmp/

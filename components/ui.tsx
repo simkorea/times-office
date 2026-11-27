@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import { assistants, type AssistantId } from "@/lib/data";
+import { cn } from "@/lib/cn";
 
-export function cn(...parts: Array<string | false | null | undefined>) {
-  return parts.filter(Boolean).join(" ");
-}
+export { cn };
 
 const tones: Record<string, string> = {
   purple: "border-[#8B5CF6]/30 bg-[#8B5CF6]/12 text-[#C4B5FD]",

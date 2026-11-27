@@ -1,43 +1,29 @@
-# 배포 상태 (2026-11-27 21:5x 기준)
-
-앱·빌드·검증·로컬 커밋은 끝났고, **GitHub 푸시와 Vercel 배포만 인증/권한에서 막혀 있다.**
+# 배포 상태 — v0.5 (2026-11-27 23:xx)
 
 ## 지금 상태
 
 | 항목 | 상태 | 비고 |
 | --- | --- | --- |
-| 로컬 git | ✅ 3커밋 | `work/times-office/.git`, 브랜치 `main`, 원격 없음 |
 | 빌드 | ✅ `npm run build` 통과 | Next 14.2.35 |
-| 검증 | ✅ `scripts/capture-v4.py` 23/23 PASS | 콘솔 에러 0 · 가로 오버플로 0 |
-| GitHub 레포 | ❌ 생성 불가 | `gh repo create` → `Resource not accessible by integration (createRepository)` / REST `POST /user/repos` → 403 |
-| Vercel | ❌ 미배포 | 웹은 `simkoreas-projects`로 로그인됨. 임포트하려면 Git 레포 필요, CLI 배포는 토큰 필요(토큰 생성은 2단계 인증 요구) |
+| 대표님 화면 | ✅ 709호 입주 반영 | 옆 사무실 → 709호, 위시현(@wisihyeon7) 입주·걷기·말풍선 |
+| 친구 초대 뷰 | ✅ `/709` 신설 | 내부 메뉴·수치 없이 게임형 맵만 · 공개 현황판 |
+| 레포 | Private (v0.5에서 전환) | `simkorea/times-office` |
+| Vercel | Production 자동 배포 | https://times-office.vercel.app · `/709` |
 
-## 레포가 생기면 바로 실행할 것
+## 확인 주소
 
-```bash
-cd /workspace/work/times-office
-git remote add origin https://github.com/simkorea/times-office.git
-git push -u origin main
-```
+- `/` — 오피스 맵 탭: 709호 점선방 · `709호 · 위시현` 칩 · `입주 완료` 배지 · 하늘색 캐릭터
+- `/709` — 위시현 님 초대 뷰: 헤더 `타임즈 오피스 · 709호`, 공개 현황판, 셔니·플타·위시현 3인 산책,
+  `모두 자리로 / 회의실 집합 / 라운지 휴식` 버튼
+- `/api/office-status` — `room709` 블록 포함
 
-그다음 브라우저(이미 Vercel 로그인 상태)에서:
-`https://vercel.com/new` → `simkorea/times-office` Import → Framework: Next.js(자동 감지)
-→ Root Directory 그대로 → Deploy. (`/api/office-status` 라우트가 함께 배포된다)
+## 정보 분리 원칙
 
-## Vercel 토큰을 받은 경우
-
-```bash
-cd /workspace/work/times-office
-PATH=/workspace/tools/node/bin:$PATH npx vercel deploy --prod --yes --token "$VERCEL_TOKEN" --name times-office
-```
-
-## 확인할 것 (배포 후)
-
-- `/` — 상단 `실시간 동기화 · 기준 11/27 17:30` 배지, 푸터 `상태 API 확인 HH:MM`
-- `/api/office-status` — JSON 응답(`ok: true`)
-- 오피스 맵 — 옆 사무실(402호) 존 · `데모 입주사 체험` · `라운지 손님` · `데모 손님 초대`
+- `/709`는 `lib/friend-data.ts`만 읽는다. `lib/data.ts`(광고비·잔액·고객·리드)는 `/709` 번들에 실리지 않는다.
+- 고객 전화번호는 데이터에 가운데 자리 가림(`010-****-3292`)으로만 저장된다.
+- 레포는 **Private** — 고객 이름·내부 수치가 코드에 있기 때문.
 
 ## 개인정보
 
-- 고객 전화번호는 `010-****-3292` 형태로만 데이터에 들어 있다(전체 번호는 저장소·번들에 없음).
-- 레포는 **프라이빗** 권장(고객 이름이 코드에 있음). 배포 URL이 공개돼도 전화번호 전체는 나가지 않는다.
+- 위시현 님께 보여지는 정보: 이름·핸들·공유 범위·가능 협업(일정 체크/여행 계획/안부)까지.
+- 지도·링크는 `/709` 한 곳으로만 공유하고, 대표님 화면(`/`) 주소는 넘기지 않는다.

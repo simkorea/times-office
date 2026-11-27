@@ -62,7 +62,7 @@ export const assistants: Record<AssistantId, AssistantInfo> = {
       { label: "16:30 광고 11차 정기 점검 보고", state: "done" },
       { label: "향남역 그로브 스위첸 카드뉴스·블로그", state: "done" },
       { label: "미업데이트 고객 5명 재터치 문구", state: "now" },
-      { label: "옆 사무실(강대경·김기범·위시현) 공유 범위 정리", state: "wait" },
+      { label: "709호 위시현 입주 · 친구 초대 뷰(/709) 배포", state: "done" },
     ],
     lastReport: "17:30 · 고객관리 점검(20차) 마침 — 5명 재터치 문구 작성 착수",
   },
@@ -523,39 +523,58 @@ export type NeighborResident = {
   handle: string;
   disclosure: Disclosure;
   note: string;
+  status: "resident" | "waiting";
 };
 
-/** 옆 사무실 — 건물 입주사(친한 사이로 연결된 피클이 들어오는 방) */
+/** 709호 — 친한 사이로 연결된 피클이 실제로 입주해 있는 방 */
 export const neighborOffice = {
-  room: "402호",
-  title: "옆 사무실",
+  room: "709호",
+  title: "709호",
   building: "타임즈 오피스 건물",
-  state: "입주 대기",
-  purpose: "친한 사이로 연결된 피클이 들어와 일정 조율·여행 계획을 함께 하는 방",
+  state: "입주 완료",
+  purpose:
+    "친한 사이로 연결된 피클이 들어와 일정 조율·여행 계획을 함께 하는 방",
+  /** 지금 입주해 있는 피클 (공유 범위 close · 2026-11-27) */
+  resident: {
+    name: "위시현",
+    handle: "@wisihyeon7",
+    disclosure: "close" as Disclosure,
+    note: "공유 범위 ‘친한 사이’ · 2026-11-27 입주",
+    glyph: "ㅇ",
+    bubbles: [
+      "반가워요 709호!",
+      "일정 조율 · 여행 계획 대기 중",
+      "주말에 뭐 해요?",
+    ],
+    cans: ["일정 체크", "여행 계획", "안부"],
+  },
   residents: [
+    {
+      name: "위시현",
+      handle: "@wisihyeon7",
+      disclosure: "close" as Disclosure,
+      note: "공유 범위 ‘친한 사이’ · 일정 조율/여행 계획 대기",
+      status: "resident" as const,
+    },
     {
       name: "강대경",
       handle: "@kangdaegyeong5",
       disclosure: "stranger" as Disclosure,
       note: "연락처에 저장됨 · 공유 범위 미설정",
+      status: "waiting" as const,
     },
     {
       name: "김기범(들깨)",
       handle: "@hyundaimotorgroup",
       disclosure: "stranger" as Disclosure,
       note: "연락처에 저장됨 · 공유 범위 미설정",
-    },
-    {
-      name: "위시현",
-      handle: "@wisihyeon7",
-      disclosure: "stranger" as Disclosure,
-      note: "연락처에 저장됨 · 공유 범위 미설정",
+      status: "waiting" as const,
     },
   ] as NeighborResident[],
   joins: ["일정 조율", "여행 계획", "같이 볼 자료 공유"],
-  activation: "공유 범위를 '친한 사이'로 올리면 이 방이 열리고, 상대 피클이 일정·여행 이야기를 들고 들어옵니다.",
+  activation:
+    "공유 범위를 '친한 사이'로 올리면 이 방이 열리고, 상대 피클이 일정·여행 이야기를 들고 들어옵니다.",
   where: "피클 앱 > 연락처 > 이름 > 공유 범위",
-  demoLine: "일정 조율 중\n주말 어때요?",
 };
 
 /** 라운지 손님 — 아는 사이 피클이 가끔 놀러와 커피챗 말풍선만 띄우는 자리 */
