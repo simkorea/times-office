@@ -469,7 +469,7 @@ export default function Dashboard({
         </section>
 
         <p className="pb-1 text-center text-[10px] leading-relaxed text-slate-600">
-          타임즈 오피스 v0.4 · 기준 {officeStatus.asOfLabel} (광고{" "}
+          타임즈 오피스 v0.5 · 기준 {officeStatus.asOfLabel} (광고{" "}
           {officeStatus.adCheckedShort} · 고객관리 17:30 시트)
           <br />
           {sync.live

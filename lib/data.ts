@@ -1,7 +1,7 @@
 export type TabId = "dashboard" | "command" | "office";
 export type AssistantId = "shiny" | "flta";
 
-/* ── 동기화 기준 (v0.4) ─────────────────────────────────
+/* ── 동기화 기준 (v0.5) ─────────────────────────────────
  * 광고 수치: scheduled-actions/📊-광고-효율-및-이상-징후-점검/notes.md 「2026-11-27 16:30 KST (11차 점검)」
  * 고객·방문: work/night-sales/2026-11-27/teamssa_1730.xlsx (17:30 내보내기)
  * 콘텐츠: 11/27 실제 발행분(4대 채널 링크 확인)
@@ -507,7 +507,7 @@ export const deskQueue = [
   "박재현 D-1 확인 콜 · 방문 장소",
 ];
 
-/* ── 4차 업그레이드: 옆 사무실 · 라운지 손님 ─────────── */
+/* ── 4차 업그레이드: 709호(구 옆 사무실) · 라운지 손님 ─── */
 
 export type Disclosure = "everything" | "close" | "acquaintance" | "stranger";
 
