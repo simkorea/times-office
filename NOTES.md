@@ -187,3 +187,49 @@
 - JetBrains Mono woff2는 공식 릴리스(v2.304)에서 `public/fonts`로 복사했고 OFL 라이선스 원문도 같이 두었다.
 - 캡처: `python3 scripts/capture-v3.py` (서버가 3100에서 떠 있어야 함) · 합본: `python3 scripts/preview-grid-v3.py`.
 - v0.3 배경 생성 프롬프트는 "top-down 2.5D cozy indie game office, no characters, no text, no UI" 계열로 잡고, 1차 렌더를 `--edit`로 "cute cozy stylized game art" 톤으로 다시 그려 채택했다(레이아웃 유지).
+
+### 5. Supabase로 옮길 때 (준비된 SQL)
+
+지금은 Vercel Blob에 `{ messages, events }` JSON 하나로 저장한다. 대신 테이블로 나누려면
+Supabase SQL 편집기에서 아래를 한 번 실행하고, `lib/room709-store.ts`의 `readRaw`/`writeRaw`를
+REST 호출로 바꾸면 된다. 두 테이블 모두 **RLS 켜고 정책 없음** = anon 키로는 접근 불가,
+서버 라우트만 `service_role` 키로 읽고 쓴다(그래서 service_role 키가 필요하다).
+
+```sql
+create table if not exists public.room709_messages (
+  id          text primary key,
+  sender      text not null check (sender in ('junhyung','wisihyeon','shiny')),
+  role        text not null check (role in ('user','assistant')),
+  mode        text not null check (mode in ('talk','ask')),
+  content     text not null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists room709_messages_created_idx
+  on public.room709_messages (created_at desc);
+
+create table if not exists public.room709_events (
+  id          text primary key,
+  title       text not null,
+  date        date not null,
+  date_label  text not null,
+  time_label  text not null,
+  author      text not null check (author in ('junhyung','wisihyeon')),
+  status      text not null check (status in ('proposed','confirmed')),
+  memo        text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists room709_events_date_idx
+  on public.room709_events (date asc);
+
+alter table public.room709_messages enable row level security;
+alter table public.room709_events  enable row level security;
+-- 정책을 만들지 않는다 → anon/authenticated 차단, service_role만 통과
+```
+
+> 바로 지금은 Supabase `service_role` 키가 Vercel에서 값이 가려진 Secret(2FA 필요)이라 꺼낼 수 없어
+> Blob으로 배포했다. SQL을 실행하고 키를 받을 수 있게 되면 위 방식으로 바꾸면 된다.
+
+### 6. 가용 시간표 갱신
+
+- `FREE_SLOTS`(`lib/room709.ts`)가 원본이다. 준형님 캘린더가 바뀌면 여기 값만 고쳐 다시 배포.
+- 일정 **제목은 넣지 않는다.** 빈 시간대(dateLabel·timeLabel)만 넣는다.

@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "screenshots")
 os.makedirs(OUT, exist_ok=True)
 checks = []
-SEND = "오늘 저녁 한강 어때?"
+SEND = "주말에 한강 가면 좋겠다 🌊"
 
 
 def check(name, ok, detail=""):
