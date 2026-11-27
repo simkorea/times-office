@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   CHAT_PARTICIPANTS,
   SENDER_NAME,
+  WELCOME_LINES,
   type Room709ChatMode,
   type Room709Message,
 } from "@/lib/room709";
@@ -14,8 +15,14 @@ const MAX_LEN = 500;
 
 export async function GET() {
   const state = await readRoom709();
+  const messages = state.messages.slice(-120);
   return NextResponse.json(
-    { ok: true, messages: state.messages.slice(-120) },
+    {
+      ok: true,
+      messages,
+      // 저장된 메시지가 없을 때 화면이 보여줄 기본 문구
+      welcome: messages.length === 0 ? WELCOME_LINES : [],
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

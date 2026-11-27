@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   AVAILABILITY_NOTE,
   AVAILABILITY_UPDATED_AT,
+  WELCOME_LINES,
   upcomingSlots,
 } from "@/lib/room709";
 import { readRoom709, storageKind } from "@/lib/room709-store";
@@ -20,6 +21,7 @@ export async function GET() {
       generatedAt: new Date().toISOString(),
       storage: storageKind(),
       messages: state.messages.slice(-120),
+      welcome: state.messages.length === 0 ? WELCOME_LINES : [],
       events: state.events.slice(-40),
       availability: upcomingSlots(),
       availabilityUpdatedAt: AVAILABILITY_UPDATED_AT,

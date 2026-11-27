@@ -174,6 +174,12 @@ export function modeLabel(mode: Room709ChatMode): string {
   return mode === "ask" ? "@셔니 일정/질문" : "일상 톡";
 }
 
+/** 방이 비어 있을 때 화면과 API가 함께 쓰는 기본 환영 문구. */
+export const WELCOME_LINES = [
+  "709호 채팅이 열렸어요",
+  "일상 톡은 그대로 저장하고, 셔니는 부를 때만 대답해요",
+];
+
 export const QUICK_LINES = [
   "뭐 해?",
   "ㅋㅋㅋㅋ",
