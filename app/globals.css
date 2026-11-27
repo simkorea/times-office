@@ -1,0 +1,360 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Pretendard";
+  src: url("/fonts/PretendardVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ink text-slate-100 antialiased;
+    font-family: theme("fontFamily.sans");
+    background-image: radial-gradient(
+        900px 520px at 10% -12%,
+        rgba(139, 92, 246, 0.16),
+        transparent 62%
+      ),
+      radial-gradient(
+        720px 440px at 96% -4%,
+        rgba(16, 185, 129, 0.1),
+        transparent 58%
+      ),
+      radial-gradient(
+        640px 420px at 50% 112%,
+        rgba(245, 158, 11, 0.05),
+        transparent 62%
+      );
+    background-attachment: fixed;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #243049 transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #243049;
+    border-radius: 999px;
+  }
+
+  ::selection {
+    background: rgba(139, 92, 246, 0.35);
+  }
+}
+
+@layer components {
+  /* ── 다크 글래스모피즘 카드 ──────────────────────── */
+  .card {
+    @apply relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#131A2A]/75 backdrop-blur-xl;
+    background-image: linear-gradient(
+      170deg,
+      rgba(255, 255, 255, 0.055) 0%,
+      rgba(255, 255, 255, 0.014) 38%,
+      rgba(255, 255, 255, 0) 72%
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.012),
+      0 24px 60px -42px rgba(2, 6, 23, 0.95);
+  }
+
+  /* 카드 상단 미세 하이라이트 라인 */
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent 4%,
+      rgba(255, 255, 255, 0.16) 32%,
+      rgba(196, 181, 253, 0.22) 52%,
+      rgba(255, 255, 255, 0.08) 74%,
+      transparent 96%
+    );
+    pointer-events: none;
+  }
+
+  .card-soft {
+    @apply rounded-2xl border border-white/[0.06] bg-[#131A2A]/45 backdrop-blur-md;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  /* 고정폭 숫자 — JetBrains Mono */
+  .num {
+    font-family: theme("fontFamily.mono");
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "zero" 1;
+    letter-spacing: -0.01em;
+  }
+
+  .kpi-num {
+    font-family: theme("fontFamily.mono");
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "zero" 1;
+    letter-spacing: -0.035em;
+  }
+
+  /* ── 프라이버시 모드 ──────────────────────────── */
+  [data-privacy="on"] .p-amount {
+    color: #cbd5e1;
+    letter-spacing: 0.04em;
+    user-select: none;
+  }
+
+  [data-privacy="on"] .p-note {
+    filter: blur(4px);
+    opacity: 0.75;
+    user-select: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .floor-grid {
+    background-image: linear-gradient(
+        to right,
+        rgba(148, 163, 184, 0.07) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        rgba(148, 163, 184, 0.07) 1px,
+        transparent 1px
+      );
+    background-size: 26px 26px;
+  }
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes blink-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+/* ── 게임형 캐릭터 모션 (v0.3) ─────────────────────── */
+@keyframes idle-bob {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.02, 0.985);
+  }
+}
+
+@keyframes walk-bob {
+  0% {
+    transform: translateY(0) rotate(-3.5deg) scale(1.03, 0.96);
+  }
+  25% {
+    transform: translateY(-4px) rotate(0deg) scale(0.98, 1.03);
+  }
+  50% {
+    transform: translateY(0) rotate(3.5deg) scale(1.03, 0.96);
+  }
+  75% {
+    transform: translateY(-4px) rotate(0deg) scale(0.98, 1.03);
+  }
+  100% {
+    transform: translateY(0) rotate(-3.5deg) scale(1.03, 0.96);
+  }
+}
+
+@keyframes shadow-bob {
+  0%,
+  50%,
+  100% {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 0.5;
+  }
+  25%,
+  75% {
+    transform: translateX(-50%) scaleX(0.82);
+    opacity: 0.32;
+  }
+}
+
+@keyframes badge-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(6deg);
+  }
+}
+
+@keyframes cheer {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.7);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1.08);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -12px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -22px) scale(0.9);
+  }
+}
+
+@keyframes dust {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: translateY(0) translateX(0);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateY(-9px) translateX(3px);
+  }
+}
+
+.animate-idle-bob {
+  animation: idle-bob 3.6s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+.animate-walk-bob {
+  animation: walk-bob 0.56s linear infinite;
+  transform-origin: 50% 100%;
+}
+
+.animate-shadow-bob {
+  animation: shadow-bob 0.56s linear infinite;
+}
+
+.animate-badge-bob {
+  animation: badge-bob 1.8s ease-in-out infinite;
+}
+
+.animate-cheer {
+  animation: cheer 2.6s ease-out forwards;
+}
+
+.animate-dust {
+  animation: dust 7s ease-in-out infinite;
+}
+
+.animate-float-soft {
+  animation: float-soft 5.5s ease-in-out infinite;
+}
+
+.animate-pop-in {
+  animation: pop-in 0.36s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.animate-blink-dot {
+  animation: blink-dot 1.5s ease-in-out infinite;
+}
+
+.animate-breathe {
+  animation: breathe 4.5s ease-in-out infinite;
+}
