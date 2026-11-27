@@ -16,7 +16,7 @@ import { cn } from "@/components/ui";
 
 type Action = {
   id: string;
-  group: "지시" | "이동" | "설정";
+  group: "메모" | "이동" | "설정";
   label: string;
   hint?: string;
   icon: React.ReactNode;
@@ -60,18 +60,18 @@ export default function CommandPalette({
     const compose: Action[] = typed
       ? (["shiny", "flta"] as AssistantId[]).map((id) => ({
           id: `compose-${id}`,
-          group: "지시",
-          label: `@${id === "shiny" ? "셔니" : "플타"}에게 “${typed}” 지시`,
-          hint: "지휘실",
+          group: "메모",
+          label: `@${id === "shiny" ? "셔니" : "플타"}에게 “${typed}” 남기기`,
+          hint: "지휘실 메모",
           icon: <SendIcon className="h-3.5 w-3.5" />,
-          keywords: `지시 명령 ${id} ${typed}`,
+          keywords: `메모 지시 명령 ${id} ${typed}`,
           run: () => onCompose(id, typed),
         }))
       : [
           {
             id: "compose-shiny",
-            group: "지시",
-            label: "@셔니에게 지시하기",
+            group: "메모",
+            label: "@셔니에게 남길 메모",
             hint: "총괄 · 본폰",
             icon: <SendIcon className="h-3.5 w-3.5" />,
             keywords: "지시 명령 셔니 shiny 총괄",
@@ -79,8 +79,8 @@ export default function CommandPalette({
           },
           {
             id: "compose-flta",
-            group: "지시",
-            label: "@플타에게 지시하기",
+            group: "메모",
+            label: "@플타에게 남길 메모",
             hint: "야간 · 태블릿",
             icon: <SendIcon className="h-3.5 w-3.5" />,
             keywords: "지시 명령 플타 flta 야간",
@@ -211,7 +211,7 @@ export default function CommandPalette({
                 onClose();
               }
             }}
-            placeholder="명령 또는 지시를 입력하세요 — 예) 고객 재터치"
+            placeholder="명령 또는 남길 메모를 입력하세요 — 예) 고객 재터치"
             aria-label="명령 입력"
             className="min-w-0 flex-1 bg-transparent text-[13px] text-slate-100 placeholder:text-slate-600 focus:outline-none"
           />
