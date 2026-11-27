@@ -372,7 +372,8 @@ export function Room709({
     >
       <span className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br from-sky-400/[0.08] via-transparent to-transparent" />
 
-      <span className="absolute left-1 top-1 flex items-center gap-1 whitespace-nowrap rounded-full border border-sky-400/45 bg-[#04121C]/[0.88] px-1.5 py-[1px] text-[6.5px] font-bold leading-none text-sky-100 md:text-[8px]">
+      {/* 좁은 화면에서는 방 이름표를 숨긴다 — 입주 피클 말풍선과 겹치지 않게 */}
+      <span className="absolute left-1 top-1 hidden items-center gap-1 whitespace-nowrap rounded-full border border-sky-400/45 bg-[#04121C]/[0.88] px-1.5 py-[1px] text-[6.5px] font-bold leading-none text-sky-100 sm:flex md:text-[8px]">
         <span className="h-[3px] w-[3px] rounded-full bg-sky-300" />
         709호 · {residentName}
       </span>

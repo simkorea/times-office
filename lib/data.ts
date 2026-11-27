@@ -507,6 +507,29 @@ export const deskQueue = [
   "박재현 D-1 확인 콜 · 방문 장소",
 ];
 
+/* 오늘(11/28 토) 일정 — 업무실 채팅이 '오늘 일정'을 물을 때 쓰는 요약.
+ * 개인 약속은 이름 없이 '개인 일정'으로만 적는다. */
+export const todayAgenda = [
+  {
+    time: "12:00",
+    title: "박재현 님 방문상담",
+    note: "브라운스톤 목동 38㎡ · 담당 심준형",
+    tone: "visit" as const,
+  },
+  {
+    time: "13:30",
+    title: "GD 일정",
+    note: "정대화 · 대림동",
+    tone: "work" as const,
+  },
+  {
+    time: "20:30",
+    title: "개인 일정",
+    note: "저녁 약속",
+    tone: "private" as const,
+  },
+];
+
 /* ── 4차 업그레이드: 709호(구 옆 사무실) · 라운지 손님 ─── */
 
 export type Disclosure = "everything" | "close" | "acquaintance" | "stranger";

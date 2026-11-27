@@ -128,6 +128,33 @@ export function useRoom709(me: Room709Viewer, options: Options = {}) {
     [me, refresh, sending],
   );
 
+  /** 피클끼리 대화 — 서버가 만든 짧은 핑퐁을 저장하고, 새로 붙은 메시지를 돌려준다. */
+  const pickle = useCallback(async () => {
+    try {
+      const res = await fetch("/api/709/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "pickle", sender: me }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        added?: Room709Message[];
+        messages?: Room709Message[];
+        error?: string;
+      };
+      if (!res.ok || !json.ok) throw new Error(json.error ?? "pickle_failed");
+      if (json.messages) {
+        setData((prev) => ({ ...prev, messages: json.messages ?? prev.messages }));
+      }
+      setError(null);
+      void refresh();
+      return json.added ?? [];
+    } catch {
+      setError("피클 대화를 불러오지 못했어요");
+      return [];
+    }
+  }, [me, refresh]);
+
   const propose = useCallback(
     async (title: string, slotKey: string, memo?: string) => {
       const res = await fetch("/api/709/schedule", {
@@ -187,6 +214,7 @@ export function useRoom709(me: Room709Viewer, options: Options = {}) {
     updatedAt,
     refresh,
     send,
+    pickle,
     propose,
     confirm,
     remove,

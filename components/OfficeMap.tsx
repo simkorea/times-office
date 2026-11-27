@@ -38,8 +38,12 @@ import {
   type Zone,
 } from "@/components/office-scene";
 import { Amount, MaskedText, PersonName, Phone, usePrivacy } from "@/lib/privacy";
-import { Room709Chat, Room709Planner, recentBubble } from "@/components/Room709Chat";
+import { Room709Planner, recentBubble } from "@/components/Room709Chat";
 import { useRoom709, type Room709Hook } from "@/lib/use-room709";
+import { useOfficeChat } from "@/lib/use-office-chat";
+import { usePickleTalk } from "@/lib/use-pickle-talk";
+import { recentOfficeBubble } from "@/lib/office-chat";
+import OfficeChat, { type OfficeChatRoomTab } from "@/components/OfficeChat";
 
 /** 709호 입주 피클 · 라운지 손님 */
 type VisitorId = "neighbor" | "guest";
@@ -218,9 +222,9 @@ function Critter({
 
 /* 709호 안에서 옮겨 다니는 자리 (방 이름표·하단 핸들 표시를 가리지 않게) */
 const NEIGHBOR_SPOTS: Pt[] = [
-  { x: 76.5, y: 20.5 },
-  { x: 88.5, y: 19 },
-  { x: 82, y: 24 },
+  { x: 74.5, y: 25.5 },
+  { x: 83.5, y: 24.5 },
+  { x: 79, y: 28.5 },
 ];
 const GUEST_SPOT: Pt = { x: 91.5, y: 57.5 };
 
@@ -344,12 +348,41 @@ function WallBoard({
 
 type Mode = "free" | "home" | "meeting" | "lounge";
 
-const modeCopy: Record<Mode, { label: string; emoji: string }> = {
-  free: { label: "자동 산책", emoji: "🚶" },
-  home: { label: "모두 자리로", emoji: "🖥️" },
-  meeting: { label: "회의실 집합", emoji: "💬" },
-  lounge: { label: "라운지 휴식", emoji: "☕" },
+const modeCopy: Record<Mode, { label: string; short: string; emoji: string }> = {
+  free: { label: "자동 산책", short: "산책", emoji: "🚶" },
+  home: { label: "모두 자리로", short: "자리로", emoji: "🖥️" },
+  meeting: { label: "회의실 집합", short: "회의실", emoji: "💬" },
+  lounge: { label: "라운지 휴식", short: "라운지", emoji: "☕" },
 };
+
+/* ── 대표님 말풍선 (데스크 위) ────────────────────────── */
+
+function DeskBubble({ text, flash }: { text: string; flash?: boolean }) {
+  return (
+    <div
+      className="pointer-events-none absolute z-[36]"
+      style={{ left: `${DESK_SPOT.x}%`, top: `${DESK_SPOT.y}%` }}
+    >
+      <div className="-translate-x-1/2 -translate-y-[calc(100%+16px)]">
+        <div
+          data-bubble-for="대표님"
+          className={cn(
+            "w-max max-w-[104px] rounded-[9px] border border-[#A78BFA]/45 bg-[#160F2B]/[0.9] px-2 py-1 text-[7px] font-semibold leading-[1.35] text-[#E9D5FF] shadow-[0_10px_20px_-12px_rgba(0,0,0,0.9)] backdrop-blur-md md:max-w-[124px] md:text-[9px]",
+            flash && "animate-bubble-flash",
+          )}
+        >
+          {text}
+        </div>
+        <span className="mt-1 flex w-max items-center gap-1 rounded-full border border-[#A78BFA]/40 bg-[#1A1230]/85 px-1.5 py-[1px] text-[6.5px] font-bold leading-none text-[#E9D5FF] md:text-[8px]">
+          <span className="grid h-2.5 w-2.5 place-items-center rounded-full bg-gradient-to-br from-slate-500 to-slate-800 text-[5px] text-white md:h-3 md:w-3 md:text-[6px]">
+            대
+          </span>
+          대표님
+        </span>
+      </div>
+    </div>
+  );
+}
 
 /* ── 상세 패널 공통 ──────────────────────────────────── */
 
@@ -1019,9 +1052,8 @@ function Room709Detail({
         셔니에게 709호 초대 뷰 정리 지시
       </button>
 
-      {/* ── 같은 채팅·일정을 대표님도 여기서 ── */}
+      {/* ── 둘만의 일정 (채팅은 맵 바로 아래 업무실/709호 탭에 있다) ── */}
       <div className="relative mt-3 space-y-2">
-        <Room709Chat me="junhyung" room={room} compact />
         <Room709Planner me="junhyung" room={room} compact />
       </div>
     </div>
@@ -1171,28 +1203,60 @@ export default function OfficeMap({
   const [residentSpot, setResidentSpot] = useState(0);
   const [residentLine, setResidentLine] = useState(0);
   const [guestLine, setGuestLine] = useState(0);
+  const [chatRoom, setChatRoom] = useState<OfficeChatRoomTab>("work");
 
   const { pos, walking, posRef, walkingRef, walkTo, walkVia } = useWalkers(HOME);
   const cheerTimer = useRef<number | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const privacy = usePrivacy();
 
-  /* 709호 채팅 — 709호 상세를 열어둘 때만 불러온다(Blob 읽기 아끼기) */
-  const room = useRoom709("junhyung", { enabled: selected === "neighbor" });
+  /* 채팅 — 맵 바로 아래에 늘 붙어 있으므로 둘 다 상시 구독한다(폴링 30초). */
+  const room = useRoom709("junhyung", { enabled: true, pollMs: 30000 });
+  const work = useOfficeChat({ pollMs: 30000 });
+  const pickle = usePickleTalk(room);
+
   const shinyChat = recentBubble(room.messages, ["junhyung", "shiny"]);
   const wisiChat = recentBubble(room.messages, "wisihyeon");
-  const [chatFlash, setChatFlash] = useState<{
-    shiny?: boolean;
-    neighbor?: boolean;
-  }>({});
-  const chatFlashTimer = useRef<number | null>(null);
+  const officeShiny = recentOfficeBubble(work.messages, "shiny");
+  const officeFlta = recentOfficeBubble(work.messages, "flta");
+  const officeDesk = recentOfficeBubble(work.messages, "junhyung");
+
+  /* ── 말풍선 반짝임 ─────────────────────────────── */
+  const [flash, setFlash] = useState<Record<string, boolean>>({});
+  const flashTimers = useRef<Record<string, number>>({});
+  const pulse = useCallback((key: string) => {
+    setFlash((f) => ({ ...f, [key]: true }));
+    const prev = flashTimers.current[key];
+    if (prev) window.clearTimeout(prev);
+    flashTimers.current[key] = window.setTimeout(() => {
+      setFlash((f) => ({ ...f, [key]: false }));
+    }, 2400);
+  }, []);
+
+  /* 업무실 — 새 메시지가 오면 그 사람 말풍선이 반짝인다 */
+  const seenOffice = useRef<Set<string>>(new Set());
+  const officePrimed = useRef(false);
+  useEffect(() => {
+    if (!work.loaded) return;
+    const fresh = work.messages.filter((m) => !seenOffice.current.has(m.id));
+    work.messages.forEach((m) => seenOffice.current.add(m.id));
+    if (!officePrimed.current) {
+      officePrimed.current = true;
+      return;
+    }
+    fresh.forEach((m, i) => {
+      const key =
+        m.sender === "junhyung" ? "desk" : m.sender === "flta" ? "flta" : "shiny";
+      window.setTimeout(() => pulse(key), i * 260);
+    });
+  }, [work.messages, work.loaded, pulse]);
+
+  /* 709호 — 새 메시지도 같은 방식으로 */
   const lastChatId = useRef<string>("");
   const chatPrimed = useRef(false);
-
   useEffect(() => {
     if (room.loaded) chatPrimed.current = true;
   }, [room.loaded]);
-
   useEffect(() => {
     const last = room.messages[room.messages.length - 1];
     if (!last) return;
@@ -1200,14 +1264,22 @@ export default function OfficeMap({
     const first = !lastChatId.current;
     lastChatId.current = last.id;
     if (first && !chatPrimed.current) return;
-    setChatFlash(
-      last.sender === "wisihyeon" ? { neighbor: true } : { shiny: true },
-    );
-    if (chatFlashTimer.current !== null) {
-      window.clearTimeout(chatFlashTimer.current);
-    }
-    chatFlashTimer.current = window.setTimeout(() => setChatFlash({}), 2600);
-  }, [room.messages]);
+    if (pickle.playing) return;
+    pulse(last.sender === "wisihyeon" ? "neighbor" : "shiny");
+  }, [room.messages, pickle.playing, pulse]);
+
+  /* 피클끼리 대화 — 말풍선이 순서대로 바뀌며 반짝인다 */
+  useEffect(() => {
+    if (!pickle.current) return;
+    pulse(pickle.current.sender);
+  }, [pickle.current?.id, pickle.current, pulse]);
+
+  useEffect(() => {
+    const timers = flashTimers.current;
+    return () => {
+      Object.values(timers).forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
 
   const flashCheer = useCallback((emoji: string) => {
     setCheer({ shiny: emoji, flta: emoji });
@@ -1276,7 +1348,7 @@ export default function OfficeMap({
       });
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [mode, routeTo]);
+  }, [mode, routeTo, posRef, walkingRef]);
 
   /* 709호 입주 피클은 방 안에서 천천히 자리를 옮기고 인사를 건넨다 */
   useEffect(() => {
@@ -1303,9 +1375,6 @@ export default function OfficeMap({
   useEffect(() => {
     return () => {
       if (cheerTimer.current !== null) window.clearTimeout(cheerTimer.current);
-      if (chatFlashTimer.current !== null) {
-        window.clearTimeout(chatFlashTimer.current);
-      }
     };
   }, []);
 
@@ -1342,20 +1411,37 @@ export default function OfficeMap({
     },
   ];
 
+  /* 피클 대화가 도는 동안 말풍선이 그 대사를 순서대로 보여준다 */
+  const pickleLine = pickle.current;
+  const shinyBubble =
+    pickleLine?.sender === "shiny"
+      ? pickleLine.text
+      : (officeShiny?.text ?? shinyChat?.text ?? bubbleFor("shiny", mode));
+  const fltaBubble =
+    pickleLine?.sender === "flta"
+      ? pickleLine.text
+      : (officeFlta?.text ?? bubbleFor("flta", mode));
+  const neighborBubble =
+    pickleLine?.sender === "wisihyeon"
+      ? pickleLine.text
+      : (wisiChat?.text ??
+        neighborOffice.resident.bubbles[residentLine] ??
+        neighborOffice.resident.bubbles[0]);
+
   return (
-    <div className="px-4 pb-8 pt-4 md:px-8 md:pb-10 md:pt-6">
+    <div className="px-3 pb-6 pt-3 md:px-8 md:pb-10 md:pt-6">
       <div className="mx-auto w-full max-w-[1180px]">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-[19px] font-extrabold tracking-tight text-slate-100 md:text-[22px]">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-[17px] font-extrabold tracking-tight text-slate-100 md:text-[22px]">
               타임즈 오피스
             </h1>
-            <p className="mt-1 text-[11px] text-slate-500">
-              셔니·플타가 일하는 사무실 — 구역·캐릭터를 눌러 상태 확인. 709호엔
-              위시현 님이 입주했어요
+            <p className="mt-1 hidden text-[11px] text-slate-500 sm:block">
+              셔니·플타가 일하는 사무실 — 맵 아래 채팅으로 바로 업무를 시키세요.
+              709호엔 위시현 님이 입주했어요
             </p>
           </div>
-          <div className="flex flex-col items-end gap-1">
+          <div className="flex shrink-0 flex-col items-end gap-1">
             <Badge tone="emerald" dot className="whitespace-nowrap">
               실시간 동기화
             </Badge>
@@ -1365,10 +1451,13 @@ export default function OfficeMap({
           </div>
         </div>
 
-        <div className="mt-3 grid gap-4 lg:grid-cols-[1.5fr_1fr] lg:items-start">
-          <div>
+        <div className="mt-2 grid gap-3 lg:grid-cols-[1.55fr_1fr] lg:items-start">
+          <div className="min-w-0">
             {/* ── 게임 무대 ─────────────────────────── */}
-            <div className="animate-pop-in relative aspect-[1448/1086] w-full overflow-hidden rounded-2xl border border-line/80 bg-[#0A0E17] shadow-card">
+            <div
+              className="animate-pop-in relative aspect-[1448/1086] w-full overflow-hidden rounded-2xl border border-line/80 bg-[#0A0E17] shadow-card"
+              data-testid="office-map"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/office-map-bg.png"
@@ -1430,16 +1519,12 @@ export default function OfficeMap({
                 tone="sky"
                 name={neighborOffice.resident.name}
                 glyph={neighborOffice.resident.glyph}
-                bubble={
-                  wisiChat?.text ??
-                  neighborOffice.resident.bubbles[residentLine] ??
-                  neighborOffice.resident.bubbles[0]
-                }
+                bubble={neighborBubble}
                 pos={NEIGHBOR_SPOTS[residentSpot]}
                 selected={selected === "neighbor"}
                 onSelect={() => select("neighbor")}
                 transitionMs={2400}
-                flash={Boolean(chatFlash.neighbor)}
+                flash={Boolean(flash.neighbor)}
                 z={40}
               />
               {guestDemo && (
@@ -1453,6 +1538,11 @@ export default function OfficeMap({
                 />
               )}
 
+              {/* 대표님 말풍선 — 업무실에서 방금 보낸 말 */}
+              {officeDesk && (
+                <DeskBubble text={officeDesk.text} flash={Boolean(flash.desk)} />
+              )}
+
               {/* 캐릭터 */}
               <Critter
                 id="shiny"
@@ -1460,9 +1550,9 @@ export default function OfficeMap({
                 walking={walking.shiny}
                 selected={selected === "shiny"}
                 onSelect={() => select("shiny")}
-                bubble={shinyChat?.text ?? bubbleFor("shiny", mode)}
+                bubble={shinyBubble}
                 cheer={cheer.shiny}
-                flash={Boolean(chatFlash.shiny)}
+                flash={Boolean(flash.shiny)}
                 warn
               />
               <Critter
@@ -1471,8 +1561,9 @@ export default function OfficeMap({
                 walking={walking.flta}
                 selected={selected === "flta"}
                 onSelect={() => select("flta")}
-                bubble={bubbleFor("flta", mode)}
+                bubble={fltaBubble}
                 cheer={cheer.flta}
+                flash={Boolean(flash.flta)}
               />
 
               {/* 하단 HUD */}
@@ -1488,30 +1579,31 @@ export default function OfficeMap({
               </div>
             </div>
 
-            {/* ── 게임 컨트롤 ───────────────────────── */}
-            <div className="mt-2 rounded-2xl border border-white/[0.07] bg-[#131A2A]/60 p-1.5 backdrop-blur-xl">
-              <div className="grid grid-cols-3 gap-1.5 md:flex md:items-center md:gap-2">
+            {/* ── 게임 컨트롤 (한 줄 컴팩트) ─────────── */}
+            <div className="mt-1.5 rounded-2xl border border-white/[0.07] bg-[#131A2A]/60 p-1 backdrop-blur-xl">
+              <div className="grid grid-cols-4 gap-1">
                 {controlButtons.map(({ key, icon: Icon, accent }) => (
                   <button
                     key={key}
                     onClick={() => gather(key)}
                     aria-pressed={mode === key}
+                    aria-label={modeCopy[key].label}
                     className={cn(
-                      "flex items-center justify-center gap-1 rounded-xl border px-1.5 py-[7px] text-[10px] font-bold transition active:scale-[0.97] md:shrink-0 md:gap-1.5 md:px-2.5 md:text-[11.5px]",
+                      "flex items-center justify-center gap-1 rounded-xl border px-1 py-[6px] text-[9.5px] font-bold transition active:scale-[0.97] md:gap-1.5 md:text-[11px]",
                       accent,
                       mode === key && "ring-1 ring-inset ring-white/30",
                     )}
                   >
                     <Icon className="h-3 w-3 shrink-0 md:h-3.5 md:w-3.5" />
-                    <span className="mr-[1px]">{modeCopy[key].emoji}</span>
-                    {modeCopy[key].label}
+                    {modeCopy[key].short}
                   </button>
                 ))}
                 <button
                   onClick={goFree}
                   aria-pressed={mode === "free"}
+                  aria-label="자동 산책 켜기"
                   className={cn(
-                    "col-span-3 flex items-center justify-center gap-1.5 rounded-xl border py-[6px] text-[9.5px] font-bold transition active:scale-[0.97] md:col-span-1 md:ml-auto md:shrink-0 md:px-2.5 md:py-[7px] md:text-[10.5px]",
+                    "flex items-center justify-center gap-1 rounded-xl border px-1 py-[6px] text-[9.5px] font-bold transition active:scale-[0.97] md:gap-1.5 md:text-[11px]",
                     mode === "free"
                       ? "border-emerald-400/45 bg-emerald-400/15 text-[#A7F3D0]"
                       : "border-white/[0.08] bg-white/[0.03] text-slate-400 hover:text-slate-200",
@@ -1519,25 +1611,34 @@ export default function OfficeMap({
                 >
                   <span
                     className={cn(
-                      "h-1.5 w-1.5 rounded-full",
+                      "h-1.5 w-1.5 shrink-0 rounded-full",
                       mode === "free"
                         ? "animate-blink-dot bg-emerald-400"
                         : "bg-slate-600",
                     )}
                   />
-                  {mode === "free"
-                    ? "자동 산책 ON — 둘이 알아서 돌아다닙니다"
-                    : "자동 산책 켜기"}
+                  {mode === "free" ? "산책 ON" : "산책"}
                 </button>
               </div>
             </div>
+
+            {/* ── 채팅 (맵 바로 아래) ───────────────── */}
+            <OfficeChat
+              work={work}
+              room={room}
+              roomTab={chatRoom}
+              onRoomTab={setChatRoom}
+              onPickle={() => void pickle.play()}
+              pickleBusy={pickle.busy}
+              highlightId={pickle.current?.id ?? null}
+            />
 
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
               <p className="flex items-center gap-1 text-[9px] text-slate-600">
                 <MapPinIcon className="h-2.5 w-2.5" />
                 캐릭터·가구·구역을 누르면 상세가 열립니다
               </p>
-              <p className="flex items-center gap-2 text-[9px] text-slate-600">
+              <p className="hidden items-center gap-2 text-[9px] text-slate-600 sm:flex">
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#8B5CF6]" />
                   셔니
@@ -1562,9 +1663,10 @@ export default function OfficeMap({
             </div>
           </div>
 
+          {/* ── 구역 탭 + 상세 (채팅 아래) ───────────── */}
           <div
             ref={panelRef}
-            className="scroll-mt-3 lg:sticky lg:top-2"
+            className="min-w-0 scroll-mt-3 lg:sticky lg:top-2"
             data-selected={selected}
           >
             <TargetSwitch value={selected} onChange={select} />
@@ -1600,7 +1702,7 @@ export default function OfficeMap({
               <p className="text-[10px] text-slate-500">
                 {privacy
                   ? "프라이버시 모드 — 이름·번호·금액 가림"
-                  : "두 비서의 모든 기록은 지휘실 타임라인에 남습니다"}
+                  : "채팅·지시 기록은 업무실과 지휘실에 함께 남습니다"}
               </p>
               <button
                 onClick={() => onGoCommand(selected === "flta" ? "flta" : "shiny")}

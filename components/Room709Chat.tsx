@@ -31,10 +31,21 @@ export function Room709Chat({
   me,
   room,
   compact = false,
+  embedded = false,
+  onPickle,
+  pickleBusy = false,
+  highlightId,
 }: {
   me: Room709Viewer;
   room: Room709Hook;
   compact?: boolean;
+  /** 다른 카드 안에 넣을 때 — 바깥 card 테두리 없이 */
+  embedded?: boolean;
+  /** 피클끼리 대화 실행 (없으면 버튼을 숨긴다) */
+  onPickle?: () => void;
+  pickleBusy?: boolean;
+  /** 지금 말하는 중인 메시지 — 살짝 강조 */
+  highlightId?: string | null;
 }) {
   const [mode, setMode] = useState<Room709ChatMode>("talk");
   const [draft, setDraft] = useState("");
@@ -56,13 +67,23 @@ export function Room709Chat({
 
   return (
     <section
-      className="card overflow-hidden p-0"
+      className={cn(
+        "relative overflow-hidden p-0",
+        embedded
+          ? "rounded-none border-0 bg-transparent"
+          : "card",
+      )}
       data-testid="room709-chat"
       aria-label="709호 채팅"
     >
       <div className="pointer-events-none absolute -right-12 -top-14 h-32 w-32 rounded-full bg-sky-400/[0.14] blur-2xl" />
 
-      <header className="relative flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2 md:px-4">
+      <header
+        className={cn(
+          "relative flex items-center justify-between gap-2 border-b border-white/[0.06] px-3",
+          compact ? "py-1.5" : "py-2 md:px-4",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2">
           <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-sky-400/30 bg-sky-400/[0.12] text-[11px]">
             💬
@@ -97,8 +118,8 @@ export function Room709Chat({
       <div
         ref={listRef}
         className={cn(
-          "relative space-y-2 overflow-y-auto px-3 py-3 md:px-4",
-          compact ? "max-h-[190px]" : "max-h-[300px]",
+          "relative space-y-2 overflow-y-auto px-3 py-2.5 md:px-4",
+          compact ? "max-h-[148px] md:max-h-[190px]" : "max-h-[300px]",
         )}
         data-testid="room709-messages"
       >
@@ -117,33 +138,51 @@ export function Room709Chat({
               기본은 <b className="text-slate-200">일상 톡</b> — 장난도 수다도
               그대로 저장되고 셔니는 끼어들지 않아요.
               <br />
-              시간을 물어볼 때만{" "}
-              <b className="text-[#DDD6FE]">@셔니 일정/질문</b> 칩을 켜 주세요.
+              시간을 물어볼 때만 <b className="text-[#DDD6FE]">@셔니 일정/질문</b>{" "}
+              칩을, 피클끼리 놀게 할 때는{" "}
+              <b className="text-[#DDD6FE]">🤖 피클끼리 대화</b>를 눌러 주세요.
             </p>
           </div>
         )}
 
         {messages.map((m) => {
-          const mine = m.sender === me;
+          const auto = Boolean(m.auto);
+          const mine = !auto && m.sender === me;
           const assistant = m.sender === "shiny";
+          const tone = auto
+            ? m.sender === "wisihyeon"
+              ? "border-sky-400/45 bg-sky-400/[0.12] text-sky-50"
+              : m.sender === "flta"
+                ? "border-emerald-400/45 bg-emerald-400/[0.12] text-emerald-50"
+                : "border-[#8B5CF6]/45 bg-[#170F2C]/90 text-[#E9D5FF]"
+            : mine
+              ? "border-sky-400/40 bg-sky-400/[0.14] text-sky-50"
+              : "border-white/10 bg-white/[0.05] text-slate-200";
           return (
             <div
               key={m.id}
-              className={cn("flex animate-chat-in", mine ? "justify-end" : "justify-start")}
+              className={cn(
+                "flex animate-chat-in",
+                mine ? "justify-end" : "justify-start",
+              )}
               data-testid={`room709-msg-${m.sender}`}
             >
               <div
                 className={cn(
-                  "max-w-[85%] rounded-2xl border px-2.5 py-1.5",
-                  assistant
-                    ? "border-[#8B5CF6]/45 bg-[#170F2C]/90 text-[#E9D5FF]"
-                    : mine
-                      ? "border-sky-400/40 bg-sky-400/[0.14] text-sky-50"
-                      : "border-white/10 bg-white/[0.05] text-slate-200",
+                  "max-w-[85%] rounded-2xl border px-2.5 py-1.5 transition",
+                  tone,
+                  highlightId === m.id &&
+                    "ring-1 ring-inset ring-white/40 shadow-[0_0_18px_-6px_rgba(255,255,255,0.45)]",
                 )}
+                data-auto={auto ? "on" : undefined}
               >
                 <div className="mb-0.5 flex items-center gap-1 text-[8.5px] font-semibold uppercase tracking-[0.08em] opacity-70">
-                  <span>{assistant ? "셔니" : SENDER_NAME[m.sender]}</span>
+                  <span>{assistant && !auto ? "셔니" : SENDER_NAME[m.sender]}</span>
+                  {auto && (
+                    <span className="rounded-full bg-white/15 px-1 text-[7.5px] normal-case">
+                      🤖 피클
+                    </span>
+                  )}
                   {m.mode === "ask" && !assistant && (
                     <span className="rounded-full bg-[#8B5CF6]/25 px-1 text-[7.5px] text-[#DDD6FE]">
                       일정
@@ -162,9 +201,9 @@ export function Room709Chat({
         })}
       </div>
 
-      <div className="relative border-t border-white/[0.06] px-3 py-2.5 md:px-4">
+      <div className="relative border-t border-white/[0.06] px-3 py-2 md:px-4">
         <div
-          className="flex items-center gap-1"
+          className="flex flex-wrap items-center gap-1"
           role="group"
           aria-label="채팅 모드"
         >
@@ -186,7 +225,24 @@ export function Room709Chat({
               {m === "ask" ? "@셔니 일정/질문" : "일상 톡"}
             </button>
           ))}
-          <span className="ml-1 truncate text-[9px] text-slate-600">
+          {onPickle && (
+            <button
+              onClick={onPickle}
+              disabled={pickleBusy}
+              data-testid="room709-pickle-talk"
+              aria-label="피클끼리 대화 시키기"
+              className={cn(
+                "flex items-center gap-1 rounded-full border px-2.5 py-[4px] text-[9.5px] font-bold transition active:scale-[0.97]",
+                pickleBusy
+                  ? "border-white/[0.08] bg-white/[0.03] text-slate-500"
+                  : "border-[#A78BFA]/55 bg-gradient-to-r from-[#8B5CF6]/[0.25] to-sky-400/[0.18] text-[#F5F3FF] hover:from-[#8B5CF6]/[0.35]",
+              )}
+            >
+              <span aria-hidden>{pickleBusy ? "…" : "🤖"}</span>
+              피클끼리 대화
+            </button>
+          )}
+          <span className="ml-1 hidden truncate text-[9px] text-slate-600 sm:inline">
             {mode === "ask"
               ? "셔니가 준형님 빈 시간만 보고 답해요"
               : "셔니는 답하지 않아요 — 둘만의 대화"}

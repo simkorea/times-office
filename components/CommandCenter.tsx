@@ -12,9 +12,11 @@ import {
   AlertIcon,
   ArrowUpRight,
   CheckIcon,
+  ClockIcon,
   SendIcon,
   SparkIcon,
 } from "@/components/icons";
+import type { OfficeOrder } from "@/lib/office-chat";
 import {
   AssistantAvatar,
   Badge,
@@ -90,6 +92,8 @@ export default function CommandCenter({
   const [draft, setDraft] = useState("");
   const [memos, setMemos] = useState<Memo[]>([]);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  /* 오피스 업무실에서 접수된 지시 — 지휘실에서도 같은 목록을 본다 */
+  const [officeOrders, setOfficeOrders] = useState<OfficeOrder[]>([]);
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const hydrated = useRef(false);
@@ -156,6 +160,30 @@ export default function CommandCenter({
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, memos]);
 
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/office/chat", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as { orders?: OfficeOrder[] };
+        if (alive) {
+          setOfficeOrders((json.orders ?? []).filter((o) => o.status === "open"));
+        }
+      } catch {
+        /* 연결이 잠깐 끊겨도 지휘실은 그대로 동작한다 */
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 45000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
   const send = () => {
     const text = draft.trim();
     if (!text) return;
@@ -190,6 +218,49 @@ export default function CommandCenter({
       {/* ── 비서 상태 카드 ──────────────────────────── */}
       <div className="shrink-0 px-4 pt-4 md:px-8 md:pt-5">
         <div className="mx-auto w-full max-w-[860px]">
+          {officeOrders.length > 0 && (
+            <div
+              className="mb-2.5 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/[0.07] px-2.5 py-2"
+              data-testid="command-office-orders"
+            >
+              <div className="flex items-center gap-1.5">
+                <ClockIcon className="h-3 w-3 shrink-0 text-[#F59E0B]" />
+                <p className="text-[10px] font-bold text-[#FCD34D]">
+                  업무실에서 접수된 지시 {officeOrders.length}건
+                </p>
+                <button
+                  onClick={onGoOffice}
+                  className="ml-auto flex shrink-0 items-center gap-0.5 text-[9.5px] font-semibold text-[#FCD34D]/90"
+                >
+                  오피스에서 보기
+                  <ArrowUpRight className="h-2.5 w-2.5" />
+                </button>
+              </div>
+              <ul className="mt-1 space-y-0.5">
+                {officeOrders
+                  .slice(-3)
+                  .reverse()
+                  .map((o) => (
+                    <li
+                      key={o.id}
+                      className="flex items-center gap-1.5 text-[9.5px] text-[#FCD34D]/85"
+                    >
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full px-1 text-[8px] font-bold",
+                          o.to === "flta"
+                            ? "bg-emerald-400/20 text-[#A7F3D0]"
+                            : "bg-[#8B5CF6]/25 text-[#DDD6FE]",
+                        )}
+                      >
+                        {o.to === "flta" ? "플타" : "셔니"}
+                      </span>
+                      <span className="truncate">{o.text}</span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
           <div className="flex items-center justify-between">
           <p className="flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-400">
             <span className="h-1.5 w-1.5 animate-blink-dot rounded-full bg-emerald-400" />

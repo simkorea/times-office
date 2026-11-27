@@ -6,10 +6,16 @@
  * 일정 제목·고객 이름·광고 수치는 한 줄도 들어가지 않는다.
  */
 
-export type Room709Sender = "junhyung" | "wisihyeon" | "shiny";
+/** flta 는 사람이 보내는 사람이 아니라 '피클끼리 대화'에서 플타가 한마디 할 때만 쓴다. */
+export type Room709Sender = "junhyung" | "wisihyeon" | "shiny" | "flta";
 
-/** 채팅 두 모드 — 일상 톡은 셔니가 끼어들지 않고, 묻기 모드에서만 셔니가 답한다. */
-export type Room709ChatMode = "talk" | "ask";
+/**
+ * 채팅 모드
+ *  - talk: 일상 톡 — 셔니가 끼어들지 않는다.
+ *  - ask : @셔니 일정/질문 — 빈 시간만 답한다.
+ *  - pickle: 피클끼리 대화 — 셔니와 위시현 님 피클이 라운지에서 짧게 주고받는 자동 대화(서버가 만든다).
+ */
+export type Room709ChatMode = "talk" | "ask" | "pickle";
 
 export type Room709Message = {
   id: string;
@@ -18,6 +24,8 @@ export type Room709Message = {
   mode: Room709ChatMode;
   content: string;
   createdAt: string;
+  /** 피클끼리 대화처럼 사람이 직접 쓰지 않은 자동 메시지 */
+  auto?: boolean;
 };
 
 export type Room709EventStatus = "proposed" | "confirmed";
@@ -38,12 +46,14 @@ export const SENDER_NAME: Record<Room709Sender, string> = {
   junhyung: "준형",
   wisihyeon: "위시현",
   shiny: "셔니",
+  flta: "플타",
 };
 
 export const SENDER_GLYPH: Record<Room709Sender, string> = {
   junhyung: "ㅅ",
   wisihyeon: "ㅇ",
   shiny: "ㅅ",
+  flta: "ㅍ",
 };
 
 /** 채팅을 보낼 수 있는 사람 — 셔니는 서버가 답할 때만 쓴다. */
@@ -171,7 +181,9 @@ export function previewText(text: string, max = 22): string {
 }
 
 export function modeLabel(mode: Room709ChatMode): string {
-  return mode === "ask" ? "@셔니 일정/질문" : "일상 톡";
+  if (mode === "ask") return "@셔니 일정/질문";
+  if (mode === "pickle") return "피클끼리 대화";
+  return "일상 톡";
 }
 
 /** 방이 비어 있을 때 화면과 API가 함께 쓰는 기본 환영 문구. */

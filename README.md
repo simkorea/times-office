@@ -3,7 +3,18 @@
 심준형 대표(더타임즈플레이스)의 **AI 비서실 대시보드**. 현황판 · 지휘실 · 오피스 맵 3개 탭,
 모바일 하단 탭 / 데스크톱 좌측 사이드바.
 
-현재 버전: **v0.6 (709호 채팅 · 말풍선 연동 · 둘만의 일정)** — 2026-11-28.
+현재 버전: **v0.7 (맵 아래 채팅 · 업무실 셔니·플타 채팅 · 피클끼리 대화)** — 2026-11-28.
+
+## v0.7에서 바뀐 것 — 채팅을 오피스 캐릭터 바로 아래로
+
+| 항목 | 내용 |
+| --- | --- |
+| **레이아웃** | `/`·`/709` 모두 **맵 → 한 줄 컨트롤(자리로·회의실·라운지·산책) → 채팅 → 탭/상세** 순서. 글을 쓰면서 캐릭터와 말풍선이 같이 보이고, 모바일 390px에서 맵·채팅 입력창이 한 화면에 들어온다(입력창 아래 656px / 734px). |
+| **업무실 채팅 (`/`)** | 맵 아래 채팅에 `💼 업무실(셔니·플타)` · `💬 709호(위시현)` 두 방 탭. 업무실이 기본. |
+| **질문 → 실측 답변** | 광고·고객·일정·콘텐츠를 물으면 `lib/data.ts` 실측 값으로 셔니가 바로 답한다(`/api/office/chat`). 대표님·셔니·플타 말풍선이 22자 요약으로 즉시 바뀌고 반짝인다. |
+| **지시 접수** | "플타에게 ~ 시켜줘"처럼 남기면 `[지시 접수]` 배지 + "받았어요" 응답 + **업무 대기 목록**(채팅 아래, 지휘실 상단에도 표시). 완료 처리는 ✓ 버튼. |
+| **피클끼리 대화 (`/` 709호 탭 + `/709`)** | `🤖 피클끼리 대화` 버튼 → 셔니·위시현 님 피클(가끔 플타)이 라운지 인사·안부를 3턴 주고받는다. 채팅에 남고, **맵 위 두 캐릭터 말풍선이 순서대로 바뀌며 반짝인다.** 대사는 서버의 안전한 문장만 쓰고 업무 정보는 넣지 않는다. |
+| **저장소** | 업무실은 `office/state.json`, 709호는 `709/state.json` (Vercel Blob 비공개 · 토큰 없으면 `.data/*.json`). 새로고침·재배포 뒤에도 유지. |
 
 ## v0.6에서 바뀐 것 — 709호 채팅
 
@@ -70,17 +81,19 @@ npm run build && npm start
 ```bash
 npm run build
 npx next start -p 3100
+python3 scripts/capture-v7.py          # 맵 아래 채팅·업무실·피클 대화 검증 (39/39 PASS)
 python3 scripts/capture-v6.py          # 709호 채팅·말풍선·일정 검증 (26/26 PASS)
 python3 scripts/capture-v5.py          # 709호·/709 기본 검증
 python3 scripts/preview-grid-v4.py     # screenshots/v4-preview-grid.png
 ```
 
-## 709호 채팅 API
+## 채팅 API
 
+- `GET·POST /api/office/chat` — 업무실. `{ content }` 로 보내면 `intent`(ads/customers/schedule/content/status/order/greeting/…)에 따라 셔니·플타가 답한다. `{ action: "order-done", orderId }` 로 업무 대기 완료 처리.
 - `GET /api/709/state` — 메시지·약속·준형님 빈 시간(제목 없음)
-- `GET·POST /api/709/chat` — `{ sender, content, mode }`, `mode: "talk" | "ask"`
+- `GET·POST /api/709/chat` — `{ sender, content, mode }`, `mode: "talk" | "ask"` · `{ action: "pickle" }` 로 피클끼리 대화 생성
 - `GET·POST /api/709/schedule` — `{ action: "propose" | "confirm" | "remove", ... }`
-- 검증: `python3 scripts/capture-v6.py` 26/26 PASS (2026-11-28)
+- 검증: `python3 scripts/capture-v7.py` 39/39 PASS (2026-11-28)
 
 ## 개인정보 처리
 

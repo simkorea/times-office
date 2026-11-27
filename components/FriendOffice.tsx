@@ -21,6 +21,7 @@ import {
 import { friendOffice } from "@/lib/friend-data";
 import { Room709Chat, Room709Planner, recentBubble } from "@/components/Room709Chat";
 import { useRoom709 } from "@/lib/use-room709";
+import { usePickleTalk } from "@/lib/use-pickle-talk";
 import { cn } from "@/lib/cn";
 import {
   ArrowUpRight,
@@ -42,9 +43,9 @@ const HOME: Record<FriendId, Pt> = {
 
 /* 709호 안에서 아장아장 옮겨 다니는 자리 */
 const ROOM_SPOTS: Pt[] = [
-  { x: 76.5, y: 23 },
-  { x: 88.5, y: 21.5 },
-  { x: 82, y: 26 },
+  { x: 74.5, y: 26 },
+  { x: 83.5, y: 25 },
+  { x: 79, y: 28.5 },
 ];
 
 /* 709호 ↔ 메인 오피스 연결문 */
@@ -97,11 +98,11 @@ const ZONES: Zone[] = [
   },
 ];
 
-const modeCopy: Record<Mode, { label: string; emoji: string }> = {
-  free: { label: "자동 산책", emoji: "🚶" },
-  home: { label: "모두 자리로", emoji: "🖥️" },
-  meeting: { label: "회의실 집합", emoji: "💬" },
-  lounge: { label: "라운지 휴식", emoji: "☕" },
+const modeCopy: Record<Mode, { label: string; short: string; emoji: string }> = {
+  free: { label: "자동 산책", short: "산책", emoji: "🚶" },
+  home: { label: "모두 자리로", short: "자리로", emoji: "🖥️" },
+  meeting: { label: "회의실 집합", short: "회의실", emoji: "💬" },
+  lounge: { label: "라운지 휴식", short: "라운지", emoji: "☕" },
 };
 
 const targetLabel: Record<Target, string> = {
@@ -381,6 +382,8 @@ export default function FriendOffice() {
   const room = useRoom709("wisihyeon");
   const shinyChat = recentBubble(room.messages, ["junhyung", "shiny"]);
   const wisiChat = recentBubble(room.messages, "wisihyeon");
+  /* 피클끼리 대화 — 두 캐릭터 말풍선이 순서대로 바뀐다 */
+  const pickle = usePickleTalk(room);
 
   /* 새 메시지가 오면 그 사람 말풍선이 반짝인다 */
   const [flash, setFlash] = useState<Partial<Record<FriendId, boolean>>>({});
@@ -565,13 +568,13 @@ export default function FriendOffice() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1040px] px-4 pb-10 pt-4 md:px-8 md:pt-6">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h1 className="text-[19px] font-extrabold tracking-tight text-slate-100 md:text-[23px]">
+      <main className="mx-auto w-full max-w-[1040px] px-3 pb-10 pt-3 md:px-8 md:pt-6">
+        <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+          <div className="min-w-0">
+            <h1 className="text-[17px] font-extrabold tracking-tight text-slate-100 md:text-[23px]">
               {friendOffice.title}
             </h1>
-            <p className="mt-1 text-[11px] text-slate-500 md:text-[12px]">
+            <p className="mt-0.5 truncate text-[10px] text-slate-500 md:mt-1 md:text-[12px]">
               {friendOffice.subtitle}
             </p>
           </div>
@@ -581,7 +584,10 @@ export default function FriendOffice() {
         </div>
 
         {/* ── 게임 무대 ─────────────────────────────── */}
-        <div className="animate-pop-in relative mt-3 aspect-[1448/1086] w-full overflow-hidden rounded-2xl border border-line/80 bg-[#0A0E17] shadow-card">
+        <div
+          className="animate-pop-in relative mt-2 aspect-[1448/1086] w-full overflow-hidden rounded-2xl border border-line/80 bg-[#0A0E17] shadow-card md:mt-3"
+          data-testid="friend-map"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/office-map-bg.png"
@@ -635,7 +641,13 @@ export default function FriendOffice() {
 
           {(["shiny", "flta"] as FriendId[]).map((id) => {
             const staff = friendOffice.staff.find((s) => s.id === id)!;
-            const chatLine = id === "shiny" ? shinyChat?.text : null;
+            const pickleLine = pickle.current;
+            const chatLine =
+              pickleLine && pickleLine.sender === id
+                ? pickleLine.text
+                : id === "shiny"
+                  ? shinyChat?.text
+                  : null;
             return (
               <CritterFigure
                 key={id}
@@ -661,7 +673,9 @@ export default function FriendOffice() {
               "wisihyeon",
               mode,
               residentLine,
-              wisiChat?.text,
+              pickle.current?.sender === "wisihyeon"
+                ? pickle.current.text
+                : wisiChat?.text,
             )}
             pos={pos.wisihyeon}
             walking={walking.wisihyeon}
@@ -704,30 +718,31 @@ export default function FriendOffice() {
           </div>
         </div>
 
-        {/* ── 게임 컨트롤 ───────────────────────────── */}
-        <div className="mt-2 rounded-2xl border border-white/[0.07] bg-[#131A2A]/60 p-1.5 backdrop-blur-xl">
-          <div className="grid grid-cols-3 gap-1.5 md:flex md:items-center md:gap-2">
+        {/* ── 게임 컨트롤 (한 줄 컴팩트) ─────────────── */}
+        <div className="mt-1.5 rounded-2xl border border-white/[0.07] bg-[#131A2A]/60 p-1 backdrop-blur-xl">
+          <div className="grid grid-cols-4 gap-1">
             {controlButtons.map(({ key, icon: Icon, accent }) => (
               <button
                 key={key}
                 onClick={() => gather(key)}
                 aria-pressed={mode === key}
+                aria-label={modeCopy[key].label}
                 className={cn(
-                  "flex items-center justify-center gap-1 rounded-xl border px-1.5 py-[7px] text-[10px] font-bold transition active:scale-[0.97] md:shrink-0 md:gap-1.5 md:px-2.5 md:text-[11.5px]",
+                  "flex items-center justify-center gap-1 rounded-xl border px-1 py-[6px] text-[9.5px] font-bold transition active:scale-[0.97] md:gap-1.5 md:text-[11px]",
                   accent,
                   mode === key && "ring-1 ring-inset ring-white/30",
                 )}
               >
                 <Icon className="h-3 w-3 shrink-0 md:h-3.5 md:w-3.5" />
-                <span className="mr-[1px]">{modeCopy[key].emoji}</span>
-                {modeCopy[key].label}
+                {modeCopy[key].short}
               </button>
             ))}
             <button
               onClick={goFree}
               aria-pressed={mode === "free"}
+              aria-label="자동 산책 켜기"
               className={cn(
-                "col-span-3 flex items-center justify-center gap-1.5 rounded-xl border py-[6px] text-[9.5px] font-bold transition active:scale-[0.97] md:col-span-1 md:ml-auto md:shrink-0 md:px-2.5 md:py-[7px] md:text-[10.5px]",
+                "flex items-center justify-center gap-1 rounded-xl border px-1 py-[6px] text-[9.5px] font-bold transition active:scale-[0.97] md:gap-1.5 md:text-[11px]",
                 mode === "free"
                   ? "border-emerald-400/45 bg-emerald-400/15 text-[#A7F3D0]"
                   : "border-white/[0.08] bg-white/[0.03] text-slate-400 hover:text-slate-200",
@@ -735,17 +750,42 @@ export default function FriendOffice() {
             >
               <span
                 className={cn(
-                  "h-1.5 w-1.5 rounded-full",
+                  "h-1.5 w-1.5 shrink-0 rounded-full",
                   mode === "free"
                     ? "animate-blink-dot bg-emerald-400"
                     : "bg-slate-600",
                 )}
               />
-              {mode === "free"
-                ? "자동 산책 ON — 셋이 알아서 돌아다닙니다"
-                : "자동 산책 켜기"}
+              {mode === "free" ? "산책 ON" : "산책"}
             </button>
           </div>
+        </div>
+
+        {/* ── 채팅 (맵 바로 아래) + 둘만의 일정 ─────── */}
+        <div className="mt-2 flex items-end justify-between gap-2 px-1">
+          <h2 className="text-[12.5px] font-extrabold tracking-tight text-slate-200">
+            둘만의 709호
+            <span className="ml-1 text-[9.5px] font-medium text-slate-500">
+              위시현 · 준형 · 피클끼리 대화
+            </span>
+          </h2>
+          <span className="shrink-0 text-[9px] text-slate-600">
+            {room.loaded
+              ? `메시지 ${room.messages.length} · 약속 ${room.events.length}`
+              : "불러오는 중"}
+          </span>
+        </div>
+
+        <div id="room709-chat" className="mt-1.5 scroll-mt-2 space-y-2">
+          <Room709Chat
+            me="wisihyeon"
+            room={room}
+            compact
+            onPickle={() => void pickle.play()}
+            pickleBusy={pickle.busy}
+            highlightId={pickle.current?.id ?? null}
+          />
+          <Room709Planner me="wisihyeon" room={room} compact />
         </div>
 
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
@@ -753,7 +793,7 @@ export default function FriendOffice() {
             <MapPinIcon className="h-2.5 w-2.5" />
             캐릭터·구역을 누르면 소개가 열립니다
           </p>
-          <p className="flex items-center gap-2 text-[9px] text-slate-600">
+          <p className="hidden items-center gap-2 text-[9px] text-slate-600 sm:flex">
             <span className="flex items-center gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-[#8B5CF6]" />
               셔니
@@ -767,28 +807,6 @@ export default function FriendOffice() {
               위시현
             </span>
           </p>
-        </div>
-
-        {/* ── 709호 채팅 · 둘만의 일정 ─────────────── */}
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-[15px] font-extrabold tracking-tight text-slate-100 md:text-[17px]">
-              둘만의 709호
-            </h2>
-            <p className="mt-0.5 text-[10.5px] text-slate-500">
-              일상 톡은 그대로 저장하고, 시간이 궁금할 때만 셔니를 부릅니다
-            </p>
-          </div>
-          <span className="text-[9px] text-slate-600">
-            {room.loaded
-              ? `메시지 ${room.messages.length} · 약속 ${room.events.length}`
-              : "불러오는 중"}
-          </span>
-        </div>
-
-        <div id="room709-chat" className="mt-2 grid scroll-mt-3 gap-2 lg:grid-cols-2">
-          <Room709Chat me="wisihyeon" room={room} />
-          <Room709Planner me="wisihyeon" room={room} />
         </div>
 
         {/* ── 구역 전환 + 상세 ─────────────────────── */}

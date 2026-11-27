@@ -7,6 +7,7 @@ import {
   type Room709Message,
 } from "@/lib/room709";
 import { buildShinyReply } from "@/lib/room709-reply";
+import { nextPickleScript } from "@/lib/pickle-talk";
 import { isSender, mutateRoom709, newId, readRoom709 } from "@/lib/room709-store";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,58 @@ type Payload = {
   sender?: unknown;
   content?: unknown;
   mode?: unknown;
+  action?: unknown;
 };
+
+/**
+ * 피클끼리 대화 — 셔니와 위시현 님 피클(가끔 플타)이 라운지에서 짧게 주고받는다.
+ * 대사는 `lib/pickle-talk.ts` 의 안전한 문장만 쓴다. 내부 업무 정보는 들어가지 않는다.
+ */
+async function startPickleTalk() {
+  const script = nextPickleScript();
+  const now = new Date();
+  const added: Room709Message[] = script.map((line, i) => ({
+    id: newId("m"),
+    sender: line.sender,
+    role: "assistant",
+    mode: "pickle",
+    content: line.content,
+    createdAt: new Date(now.getTime() + i * 1200).toISOString(),
+    auto: true,
+  }));
+
+  try {
+    const updated = await mutateRoom709((state) => {
+      const messages = [...state.messages, ...added];
+      return {
+        state: { ...state, messages },
+        result: messages,
+        checkId: added[0]?.id,
+      };
+    });
+    return NextResponse.json(
+      {
+        ok: true,
+        action: "pickle",
+        added,
+        messages: updated.slice(-120),
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch {
+    const state = await readRoom709();
+    return NextResponse.json(
+      {
+        ok: true,
+        action: "pickle",
+        persisted: false,
+        added,
+        messages: [...state.messages, ...added].slice(-120),
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+}
 
 /**
  * 메시지 저장.
@@ -45,6 +97,11 @@ export async function POST(request: Request) {
     body = (await request.json()) as Payload;
   } catch {
     return NextResponse.json({ ok: false, error: "invalid_json" }, { status: 400 });
+  }
+
+  /* 피클끼리 대화 — 사람이 쓴 메시지가 아니므로 sender 없이 부른다 */
+  if (body.action === "pickle") {
+    return startPickleTalk();
   }
 
   const sender = body.sender;
