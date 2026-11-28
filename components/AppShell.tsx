@@ -213,7 +213,7 @@ export default function App() {
             </button>
             <div className="rounded-xl border border-line/60 bg-white/[0.02] p-3">
               <p className="text-[10px] leading-relaxed text-slate-500">
-                v0.7 · 오피스 채팅 · 피클 대화
+                v0.8 · 봄이 산책 · 오피스 채팅 · 피클 대화
                 <br />
                 {officeStatus.asOfLabel} 기준
               </p>

@@ -268,3 +268,13 @@ alter table public.room709_events  enable row level security;
 
 - `FREE_SLOTS`(`lib/room709.ts`)가 원본이다. 준형님 캘린더가 바뀌면 여기 값만 고쳐 다시 배포.
 - 일정 **제목은 넣지 않는다.** 빈 시간대(dateLabel·timeLabel)만 넣는다.
+
+## 7. 봄이 (강아지 캐릭터, v0.8)
+
+- 스프라이트: `public/images/bomi.png` (256×328, 투명 PNG). 원본 사진 `/workspace/attachments/2026-11-28/1000070631-*.jpg` 의 봄이(흰 털·연한 갈색 귀·보라 하네스)를 살려 생성.
+- 배경 제거는 `scripts/cutout-bomi.py` — 평평한 회색(#CDCDCD) 배경을 테두리에서부터 flood fill 로 지우고, 경계 2px 띠에 거리 기반 알파를 줘서 테두리 톱니를 없앤다. 다른 캐릭터 사진을 쓸 때도 같은 방식.
+- 그리는 곳: `components/office-scene.tsx` 의 `BOMI`(대사) · `BOMI_HOME` · `BOMI_BED` · `BOMI_WANDER`(바닥 좌표) · `PetFigure`. 두 화면(`/`·`/709`)이 같은 부품을 쓴다.
+- 움직임: `useWalkers` 를 `{ bomi: BOMI_HOME }` 로 한 번 더 써서 셔니·플타와 독립적으로 걷는다. 산책 ON 이면 4.2초마다 가까운 바닥 자리로 이동, OFF 면 `BOMI_BED` 로 돌아가 `쿨쿨... 💤`.
+- 말풍선: 9초마다 한 줄 바뀌고 30% 확률로 3.2초 감춤(산책 중에만). 탭하면 `patLines` 중 하나 + `animate-pet-hop`(폴짝) + 하트/발바닥 이모지.
+- 크기: 모바일 34px · 데스크톱 50px 높이 — 셔니(37/51)보다 살짝 작게. 이름표는 분홍(`Tone` 에 `rose` 추가).
+- 검증: `python3 scripts/capture-v8.py` (로컬 `next start -p 3100` 필요).

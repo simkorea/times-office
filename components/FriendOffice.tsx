@@ -10,7 +10,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  BOMI,
+  BOMI_BED,
+  BOMI_HOME,
+  BOMI_WANDER,
   CritterFigure,
+  PetFigure,
   Room709,
   ZoneSpot,
   useWalkers,
@@ -378,6 +383,21 @@ export default function FriendOffice() {
   const cheerTimer = useRef<number | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
+  /* 봄이 — 위시현 님 화면에서도 같이 산책한다 */
+  const {
+    pos: bomiPos,
+    walking: bomiWalking,
+    posRef: bomiPosRef,
+    walkingRef: bomiWalkingRef,
+    walkTo: bomiWalkTo,
+  } = useWalkers<"bomi">({ bomi: BOMI_HOME });
+  const [bomiLine, setBomiLine] = useState<string | null>(BOMI.lines[0]);
+  const [bomiCheer, setBomiCheer] = useState<string | undefined>();
+  const [bomiFlash, setBomiFlash] = useState(false);
+  const bomiCheerTimer = useRef<number | null>(null);
+  const bomiFlashTimer = useRef<number | null>(null);
+  const bomiLineIndex = useRef(0);
+
   /* 709호 채팅·일정 — 위시현 님이 보는 화면이므로 me 는 wisihyeon */
   const room = useRoom709("wisihyeon");
   const shinyChat = recentBubble(room.messages, ["junhyung", "shiny"]);
@@ -482,6 +502,69 @@ export default function FriendOffice() {
     return () => window.clearInterval(timer);
   }, [mode, posRef, walkTo, walkingRef]);
 
+  /* ── 봄이: 자유 산책 · 말풍선 · 쓰다듬기 ─────────────── */
+  const patBomi = useCallback(() => {
+    setBomiLine(BOMI.patLines[Math.floor(Math.random() * BOMI.patLines.length)]);
+    setBomiCheer(BOMI.pats[Math.floor(Math.random() * BOMI.pats.length)]);
+    setBomiFlash(true);
+    if (bomiCheerTimer.current !== null)
+      window.clearTimeout(bomiCheerTimer.current);
+    bomiCheerTimer.current = window.setTimeout(
+      () => setBomiCheer(undefined),
+      1600,
+    );
+    if (bomiFlashTimer.current !== null)
+      window.clearTimeout(bomiFlashTimer.current);
+    bomiFlashTimer.current = window.setTimeout(() => setBomiFlash(false), 2400);
+  }, []);
+
+  useEffect(() => {
+    if (mode !== "free") return;
+    const timer = window.setInterval(() => {
+      if (bomiWalkingRef.current.bomi) return;
+      const here = bomiPosRef.current.bomi;
+      const pool = BOMI_WANDER.filter(
+        (p) => Math.hypot(p.x - here.x, p.y - here.y) > 7,
+      );
+      if (!pool.length) return;
+      bomiWalkTo("bomi", pool[Math.floor(Math.random() * pool.length)]);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [mode, bomiPosRef, bomiWalkTo, bomiWalkingRef]);
+
+  useEffect(() => {
+    if (mode !== "free") return;
+    let hide: number | null = null;
+    const timer = window.setInterval(() => {
+      bomiLineIndex.current += 1;
+      setBomiLine(BOMI.lines[bomiLineIndex.current % BOMI.lines.length]);
+      setBomiFlash(true);
+      if (bomiFlashTimer.current !== null)
+        window.clearTimeout(bomiFlashTimer.current);
+      bomiFlashTimer.current = window.setTimeout(
+        () => setBomiFlash(false),
+        2400,
+      );
+      if (Math.random() < 0.3) {
+        if (hide !== null) window.clearTimeout(hide);
+        hide = window.setTimeout(() => setBomiLine(null), 3200);
+      }
+    }, 9000);
+    return () => {
+      window.clearInterval(timer);
+      if (hide !== null) window.clearTimeout(hide);
+    };
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode === "free") {
+      setBomiLine("신난다! 🐾");
+      return;
+    }
+    bomiWalkTo("bomi", BOMI_BED);
+    setBomiLine("쿨쿨... 💤");
+  }, [mode, bomiWalkTo]);
+
   /* 709호 입주 피클의 말풍선은 천천히 바뀐다 */
   useEffect(() => {
     const timer = window.setInterval(
@@ -498,6 +581,10 @@ export default function FriendOffice() {
     return () => {
       if (cheerTimer.current !== null) window.clearTimeout(cheerTimer.current);
       if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+      if (bomiCheerTimer.current !== null)
+        window.clearTimeout(bomiCheerTimer.current);
+      if (bomiFlashTimer.current !== null)
+        window.clearTimeout(bomiFlashTimer.current);
     };
   }, []);
 
@@ -686,6 +773,16 @@ export default function FriendOffice() {
             z={40}
           />
 
+          {/* 봄이 — 바닥을 톡톡, 누르면 반가워한다 */}
+          <PetFigure
+            bubble={bomiLine}
+            pos={bomiPos.bomi}
+            walking={bomiWalking.bomi}
+            onTap={patBomi}
+            cheer={bomiCheer}
+            flash={bomiFlash}
+          />
+
           {/* 채팅 바로가기 — 맵에서 한 번에 대화로 */}
           <button
             onClick={() => {
@@ -791,7 +888,8 @@ export default function FriendOffice() {
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
           <p className="flex items-center gap-1 text-[9px] text-slate-600">
             <MapPinIcon className="h-2.5 w-2.5" />
-            캐릭터·구역을 누르면 소개가 열립니다
+            캐릭터·구역을 누르면 소개가 열립니다 · 봄이는 쓰다듬으면
+            반가워해요
           </p>
           <p className="hidden items-center gap-2 text-[9px] text-slate-600 sm:flex">
             <span className="flex items-center gap-1">
@@ -801,6 +899,10 @@ export default function FriendOffice() {
             <span className="flex items-center gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
               플타
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F472B6]" />
+              봄이
             </span>
             <span className="flex items-center gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />

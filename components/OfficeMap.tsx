@@ -30,7 +30,12 @@ import {
   cn,
 } from "@/components/ui";
 import {
+  BOMI,
+  BOMI_BED,
+  BOMI_HOME,
+  BOMI_WANDER,
   CritterFigure,
+  PetFigure,
   Room709,
   ZoneSpot,
   useWalkers,
@@ -1207,6 +1212,19 @@ export default function OfficeMap({
 
   const { pos, walking, posRef, walkingRef, walkTo, walkVia } = useWalkers(HOME);
   const cheerTimer = useRef<number | null>(null);
+
+  /* 봄이 — 셔니·플타와 같은 걷기 엔진을 자기 몫으로 하나 더 쓴다 */
+  const {
+    pos: bomiPos,
+    walking: bomiWalking,
+    posRef: bomiPosRef,
+    walkingRef: bomiWalkingRef,
+    walkTo: bomiWalkTo,
+  } = useWalkers<"bomi">({ bomi: BOMI_HOME });
+  const [bomiLine, setBomiLine] = useState<string | null>(BOMI.lines[0]);
+  const [bomiCheer, setBomiCheer] = useState<string | undefined>();
+  const bomiCheerTimer = useRef<number | null>(null);
+  const bomiLineIndex = useRef(0);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const privacy = usePrivacy();
 
@@ -1350,6 +1368,70 @@ export default function OfficeMap({
     return () => window.clearInterval(timer);
   }, [mode, routeTo, posRef, walkingRef]);
 
+  /* ── 봄이: 자유 산책 · 말풍선 · 쓰다듬기 ─────────────── */
+  const patBomi = useCallback(() => {
+    setBomiLine(BOMI.patLines[Math.floor(Math.random() * BOMI.patLines.length)]);
+    setBomiCheer(BOMI.pats[Math.floor(Math.random() * BOMI.pats.length)]);
+    pulse("bomi");
+    if (bomiCheerTimer.current !== null)
+      window.clearTimeout(bomiCheerTimer.current);
+    bomiCheerTimer.current = window.setTimeout(
+      () => setBomiCheer(undefined),
+      1600,
+    );
+  }, [pulse]);
+
+  /* 산책 ON — 바닥을 톡톡 돌아다닌다 */
+  useEffect(() => {
+    if (mode !== "free") return;
+    const timer = window.setInterval(() => {
+      if (bomiWalkingRef.current.bomi) return;
+      const here = bomiPosRef.current.bomi;
+      const pool = BOMI_WANDER.filter(
+        (p) => Math.hypot(p.x - here.x, p.y - here.y) > 7,
+      );
+      if (!pool.length) return;
+      bomiWalkTo("bomi", pool[Math.floor(Math.random() * pool.length)]);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [mode, bomiPosRef, bomiWalkTo, bomiWalkingRef]);
+
+  /* 가끔 귀여운 말풍선 — 30%는 잠깐 감춘다 (산책 중에만) */
+  useEffect(() => {
+    if (mode !== "free") return;
+    let hide: number | null = null;
+    const timer = window.setInterval(() => {
+      bomiLineIndex.current += 1;
+      setBomiLine(BOMI.lines[bomiLineIndex.current % BOMI.lines.length]);
+      pulse("bomi");
+      if (Math.random() < 0.3) {
+        if (hide !== null) window.clearTimeout(hide);
+        hide = window.setTimeout(() => setBomiLine(null), 3200);
+      }
+    }, 9000);
+    return () => {
+      window.clearInterval(timer);
+      if (hide !== null) window.clearTimeout(hide);
+    };
+  }, [mode, pulse]);
+
+  /* 산책을 멈추면 자기 자리로 돌아가 기다린다 */
+  useEffect(() => {
+    if (mode === "free") {
+      setBomiLine("신난다! 🐾");
+      return;
+    }
+    bomiWalkTo("bomi", BOMI_BED);
+    setBomiLine("쿨쿨... 💤");
+  }, [mode, bomiWalkTo]);
+
+  useEffect(() => {
+    return () => {
+      if (bomiCheerTimer.current !== null)
+        window.clearTimeout(bomiCheerTimer.current);
+    };
+  }, []);
+
   /* 709호 입주 피클은 방 안에서 천천히 자리를 옮기고 인사를 건넨다 */
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -1437,8 +1519,8 @@ export default function OfficeMap({
               타임즈 오피스
             </h1>
             <p className="mt-1 hidden text-[11px] text-slate-500 sm:block">
-              셔니·플타가 일하는 사무실 — 맵 아래 채팅으로 바로 업무를 시키세요.
-              709호엔 위시현 님이 입주했어요
+              셔니·플타가 일하는 사무실 — 봄이도 바닥을 산책해요. 맵 아래
+              채팅으로 바로 업무를 시키세요. 709호엔 위시현 님이 입주했어요
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
@@ -1566,6 +1648,16 @@ export default function OfficeMap({
                 flash={Boolean(flash.flta)}
               />
 
+              {/* 봄이 — 바닥을 톡톡, 누르면 반가워한다 */}
+              <PetFigure
+                bubble={bomiLine}
+                pos={bomiPos.bomi}
+                walking={bomiWalking.bomi}
+                onTap={patBomi}
+                cheer={bomiCheer}
+                flash={Boolean(flash.bomi)}
+              />
+
               {/* 하단 HUD */}
               <div className="pointer-events-none absolute bottom-1.5 left-2 flex items-center gap-1 rounded-full border border-white/15 bg-[#0B0F19]/70 px-2 py-[3px] text-[6.5px] font-semibold text-slate-200/90 backdrop-blur-sm md:bottom-2 md:left-2.5 md:text-[8px]">
                 <span className="h-1 w-1 animate-blink-dot rounded-full bg-emerald-400 md:h-1.5 md:w-1.5" />
@@ -1636,7 +1728,8 @@ export default function OfficeMap({
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
               <p className="flex items-center gap-1 text-[9px] text-slate-600">
                 <MapPinIcon className="h-2.5 w-2.5" />
-                캐릭터·가구·구역을 누르면 상세가 열립니다
+                캐릭터·가구·구역을 누르면 상세가 열립니다 · 봄이는 쓰다듬으면
+                반가워해요
               </p>
               <p className="hidden items-center gap-2 text-[9px] text-slate-600 sm:flex">
                 <span className="flex items-center gap-1">
@@ -1646,6 +1739,10 @@ export default function OfficeMap({
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                   플타
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#F472B6]" />
+                  봄이
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />

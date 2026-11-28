@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn";
 
 export type Pt = { x: number; y: number };
 
-export type Tone = "violet" | "emerald" | "sky" | "amber";
+export type Tone = "violet" | "emerald" | "sky" | "amber" | "rose";
 
 export const CRITTER_TONES: Record<
   Tone,
@@ -23,6 +23,7 @@ export const CRITTER_TONES: Record<
   emerald: { light: "#B8F5DD", mid: "#10B981", dark: "#065F46" },
   sky: { light: "#BAE6FD", mid: "#0EA5E9", dark: "#0C4A6E" },
   amber: { light: "#FDE68A", mid: "#F59E0B", dark: "#78350F" },
+  rose: { light: "#FBD5E5", mid: "#F472B6", dark: "#831843" },
 };
 
 export const FIGURE_SKIN: Record<
@@ -56,6 +57,13 @@ export const FIGURE_SKIN: Record<
     ring: "ring-[#FBBF24]/60",
     bubble: "border-[#F59E0B]/50 bg-[#231706]/[0.92] text-[#FDE68A]",
     tail: "border-[#F59E0B]/50 bg-[#231706]",
+  },
+  rose: {
+    glow: "bg-[#F472B6]/40",
+    label: "border-[#F9A8D4]/45 bg-[#2A1020]/[0.88] text-[#FBCFE8]",
+    ring: "ring-[#F9A8D4]/60",
+    bubble: "border-[#F9A8D4]/50 bg-[#2A1020]/[0.9] text-[#FCE7F3]",
+    tail: "border-[#F9A8D4]/50 bg-[#2A1020]",
   },
 };
 
@@ -326,6 +334,158 @@ export function CritterFigure({
       >
         {name}
         {labelSuffix}
+      </span>
+    </div>
+  );
+}
+
+/* ── 봄이 (강아지 · 함께 사는 반려 캐릭터) ─────────────── */
+
+/** 봄이 스프라이트 · 자리 · 말풍선 */
+export const BOMI = {
+  name: "봄이",
+  src: "/images/bomi.png",
+  /** 가끔 띄우는 짧은 말풍선 */
+  lines: [
+    "멍! 🐾",
+    "킁킁...",
+    "간식 시간?",
+    "산책 갈래요!",
+    "여기 냄새 좋다 🐾",
+    "같이 놀아요!",
+  ],
+  /** 쓰다듬으면 하는 반응 */
+  patLines: [
+    "헥헥! 🐾",
+    "꼬리 살랑~",
+    "좋아요! 멍!",
+    "한 번 더! 🐾",
+    "부비부비 ❤️",
+  ],
+  pats: ["❤️", "🐾", "💜", "✨"],
+};
+
+/** 봄이 시작 자리 */
+export const BOMI_HOME: Pt = { x: 45, y: 84 };
+/** 산책을 멈추면 돌아가는 봄이 자리 (플타 자리 아래 바닥) */
+export const BOMI_BED: Pt = { x: 56, y: 90 };
+/** 봄이가 천천히 돌아다니는 바닥 자리 — 책상과 가구를 피한 통로 */
+export const BOMI_WANDER: Pt[] = [
+  { x: 32.5, y: 46 },
+  { x: 32, y: 57 },
+  { x: 33, y: 68 },
+  { x: 36, y: 78 },
+  { x: 43, y: 84 },
+  { x: 52, y: 85 },
+  { x: 60, y: 84 },
+  { x: 65.5, y: 78 },
+  { x: 66, y: 66 },
+  { x: 64.5, y: 55 },
+  { x: 61, y: 44 },
+  { x: 56, y: 40.5 },
+];
+
+/** 봄이 — 셔니·플타보다 한 뼘 작게, 바닥을 톡톡 걷는다 */
+export function PetFigure({
+  name = BOMI.name,
+  src = BOMI.src,
+  bubble,
+  pos,
+  walking = false,
+  onTap,
+  cheer,
+  flash = false,
+  transitionMs,
+  z = 29,
+  ariaLabel,
+}: {
+  name?: string;
+  src?: string;
+  /** null 이면 말풍선을 잠깐 감춘다 */
+  bubble: string | null;
+  pos: Pt;
+  walking?: boolean;
+  onTap: () => void;
+  cheer?: string;
+  flash?: boolean;
+  transitionMs?: number;
+  z?: number;
+  ariaLabel?: string;
+}) {
+  const skin = FIGURE_SKIN.rose;
+  return (
+    <div
+      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+      style={{
+        left: `${pos.x}%`,
+        top: `${pos.y}%`,
+        zIndex: z,
+        transition: transitionMs
+          ? `left ${transitionMs}ms ease-in-out, top ${transitionMs}ms ease-in-out`
+          : undefined,
+      }}
+    >
+      {bubble && (
+        <div
+          data-bubble-for={name}
+          className="absolute bottom-[calc(100%+3px)] left-1/2 w-max max-w-[74px] -translate-x-1/2 md:max-w-[96px]"
+        >
+          <SpeechBubble tone="rose" flash={flash}>
+            {bubble}
+          </SpeechBubble>
+        </div>
+      )}
+
+      {cheer && (
+        <span className="animate-cheer absolute -top-6 left-1/2 -translate-x-1/2 text-[13px] md:text-[16px]">
+          {cheer}
+        </span>
+      )}
+
+      <button
+        onClick={onTap}
+        aria-label={ariaLabel ?? `${name} 쓰다듬기`}
+        className="pointer-events-auto group relative block outline-none"
+      >
+        <span
+          className={cn(
+            "absolute bottom-0 left-1/2 h-[4px] w-[68%] -translate-x-1/2 rounded-[50%] bg-black/45 blur-[2px] md:h-[6px]",
+            walking && "animate-shadow-bob",
+          )}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt=""
+          draggable={false}
+          className={cn(
+            "relative block h-[34px] w-auto select-none drop-shadow-[0_3px_3px_rgba(0,0,0,0.4)] md:h-[50px]",
+            cheer
+              ? "animate-pet-hop"
+              : walking
+                ? "animate-walk-bob"
+                : "animate-idle-bob",
+          )}
+        />
+
+        {/* 발바닥 배지 */}
+        <span
+          className={cn(
+            "absolute -bottom-0.5 -right-1.5 grid h-[12px] w-[12px] place-items-center rounded-full border border-white/30 bg-[#0B0F19] text-[6.5px] leading-none shadow-md ring-1 md:h-[15px] md:w-[15px] md:text-[8px]",
+            skin.ring,
+          )}
+        >
+          🐾
+        </span>
+      </button>
+
+      <span
+        className={cn(
+          "pointer-events-none absolute left-1/2 top-[calc(100%+1px)] w-max -translate-x-1/2 whitespace-nowrap rounded-full border px-1.5 py-[1px] text-[6.5px] font-bold leading-none backdrop-blur-sm md:px-2 md:py-[2px] md:text-[8px]",
+          skin.label,
+        )}
+      >
+        {name}
       </span>
     </div>
   );

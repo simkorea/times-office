@@ -276,6 +276,26 @@
   }
 }
 
+/* ── 봄이 (강아지) — 쓰다듬으면 한 번 폴짝 ─────────── */
+@keyframes pet-hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  22% {
+    transform: translateY(-7px) rotate(-7deg) scale(1.05, 0.96);
+  }
+  48% {
+    transform: translateY(0) rotate(5deg) scale(1.02, 0.98);
+  }
+  70% {
+    transform: translateY(-4px) rotate(-3deg) scale(1.03, 0.97);
+  }
+  86% {
+    transform: translateY(0) rotate(1deg) scale(0.99, 1.01);
+  }
+}
+
 @keyframes badge-bob {
   0%,
   100% {
@@ -333,6 +353,11 @@
 
 .animate-badge-bob {
   animation: badge-bob 1.8s ease-in-out infinite;
+}
+
+.animate-pet-hop {
+  animation: pet-hop 0.72s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transform-origin: 50% 100%;
 }
 
 .animate-cheer {
