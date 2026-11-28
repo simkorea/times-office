@@ -32,6 +32,7 @@ import {
 import {
   BOMI,
   BOMI_BED,
+  BOMI_CHEERS,
   BOMI_HOME,
   BOMI_WANDER,
   CritterFigure,
@@ -1381,22 +1382,22 @@ export default function OfficeMap({
     );
   }, [pulse]);
 
-  /* 산책 ON — 바닥을 톡톡 돌아다닌다 */
+  /* 산책 ON — 바닥을 통통 튀며 자주 돌아다닌다 */
   useEffect(() => {
     if (mode !== "free") return;
     const timer = window.setInterval(() => {
       if (bomiWalkingRef.current.bomi) return;
       const here = bomiPosRef.current.bomi;
       const pool = BOMI_WANDER.filter(
-        (p) => Math.hypot(p.x - here.x, p.y - here.y) > 7,
+        (p) => Math.hypot(p.x - here.x, p.y - here.y) > 6,
       );
       if (!pool.length) return;
       bomiWalkTo("bomi", pool[Math.floor(Math.random() * pool.length)]);
-    }, 4200);
+    }, 2600);
     return () => window.clearInterval(timer);
   }, [mode, bomiPosRef, bomiWalkTo, bomiWalkingRef]);
 
-  /* 가끔 귀여운 말풍선 — 30%는 잠깐 감춘다 (산책 중에만) */
+  /* 거의 쉬지 않는 애교 말풍선 — 가끔 저절로 하트도 띄운다 (산책 중에만) */
   useEffect(() => {
     if (mode !== "free") return;
     let hide: number | null = null;
@@ -1404,11 +1405,20 @@ export default function OfficeMap({
       bomiLineIndex.current += 1;
       setBomiLine(BOMI.lines[bomiLineIndex.current % BOMI.lines.length]);
       pulse("bomi");
-      if (Math.random() < 0.3) {
-        if (hide !== null) window.clearTimeout(hide);
-        hide = window.setTimeout(() => setBomiLine(null), 3200);
+      if (Math.random() < 0.45) {
+        setBomiCheer(BOMI_CHEERS[Math.floor(Math.random() * BOMI_CHEERS.length)]);
+        if (bomiCheerTimer.current !== null)
+          window.clearTimeout(bomiCheerTimer.current);
+        bomiCheerTimer.current = window.setTimeout(
+          () => setBomiCheer(undefined),
+          1500,
+        );
       }
-    }, 9000);
+      if (Math.random() < 0.04) {
+        if (hide !== null) window.clearTimeout(hide);
+        hide = window.setTimeout(() => setBomiLine(null), 2000);
+      }
+    }, 4600);
     return () => {
       window.clearInterval(timer);
       if (hide !== null) window.clearTimeout(hide);

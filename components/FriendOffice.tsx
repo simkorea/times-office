@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BOMI,
   BOMI_BED,
+  BOMI_CHEERS,
   BOMI_HOME,
   BOMI_WANDER,
   CritterFigure,
@@ -524,11 +525,11 @@ export default function FriendOffice() {
       if (bomiWalkingRef.current.bomi) return;
       const here = bomiPosRef.current.bomi;
       const pool = BOMI_WANDER.filter(
-        (p) => Math.hypot(p.x - here.x, p.y - here.y) > 7,
+        (p) => Math.hypot(p.x - here.x, p.y - here.y) > 6,
       );
       if (!pool.length) return;
       bomiWalkTo("bomi", pool[Math.floor(Math.random() * pool.length)]);
-    }, 4200);
+    }, 2600);
     return () => window.clearInterval(timer);
   }, [mode, bomiPosRef, bomiWalkTo, bomiWalkingRef]);
 
@@ -545,11 +546,20 @@ export default function FriendOffice() {
         () => setBomiFlash(false),
         2400,
       );
-      if (Math.random() < 0.3) {
-        if (hide !== null) window.clearTimeout(hide);
-        hide = window.setTimeout(() => setBomiLine(null), 3200);
+      if (Math.random() < 0.45) {
+        setBomiCheer(BOMI_CHEERS[Math.floor(Math.random() * BOMI_CHEERS.length)]);
+        if (bomiCheerTimer.current !== null)
+          window.clearTimeout(bomiCheerTimer.current);
+        bomiCheerTimer.current = window.setTimeout(
+          () => setBomiCheer(undefined),
+          1500,
+        );
       }
-    }, 9000);
+      if (Math.random() < 0.04) {
+        if (hide !== null) window.clearTimeout(hide);
+        hide = window.setTimeout(() => setBomiLine(null), 2000);
+      }
+    }, 4600);
     return () => {
       window.clearInterval(timer);
       if (hide !== null) window.clearTimeout(hide);

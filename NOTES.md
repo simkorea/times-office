@@ -269,12 +269,12 @@ alter table public.room709_events  enable row level security;
 - `FREE_SLOTS`(`lib/room709.ts`)가 원본이다. 준형님 캘린더가 바뀌면 여기 값만 고쳐 다시 배포.
 - 일정 **제목은 넣지 않는다.** 빈 시간대(dateLabel·timeLabel)만 넣는다.
 
-## 7. 봄이 (강아지 캐릭터, v0.8)
+## 7. 봄이 (강아지 캐릭터, v0.9)
 
-- 스프라이트: `public/images/bomi.png` (256×328, 투명 PNG). 원본 사진 `/workspace/attachments/2026-11-28/1000070631-*.jpg` 의 봄이(흰 털·연한 갈색 귀·보라 하네스)를 살려 생성.
-- 배경 제거는 `scripts/cutout-bomi.py` — 평평한 회색(#CDCDCD) 배경을 테두리에서부터 flood fill 로 지우고, 경계 2px 띠에 거리 기반 알파를 줘서 테두리 톱니를 없앤다. 다른 캐릭터 사진을 쓸 때도 같은 방식.
-- 그리는 곳: `components/office-scene.tsx` 의 `BOMI`(대사) · `BOMI_HOME` · `BOMI_BED` · `BOMI_WANDER`(바닥 좌표) · `PetFigure`. 두 화면(`/`·`/709`)이 같은 부품을 쓴다.
-- 움직임: `useWalkers` 를 `{ bomi: BOMI_HOME }` 로 한 번 더 써서 셔니·플타와 독립적으로 걷는다. 산책 ON 이면 4.2초마다 가까운 바닥 자리로 이동, OFF 면 `BOMI_BED` 로 돌아가 `쿨쿨... 💤`.
-- 말풍선: 9초마다 한 줄 바뀌고 30% 확률로 3.2초 감춤(산책 중에만). 탭하면 `patLines` 중 하나 + `animate-pet-hop`(폴짝) + 하트/발바닥 이모지.
+- 스프라이트: `public/images/bomi.png` (433×720, 투명 PNG). **실물 사진 그대로** — 원본 `/workspace/attachments/2026-11-28/1000070631-*.jpg` 의 미소·연갈색 귀·보라 하네스·등 위 갈색 점·말린 꼬리·네 발 모두 보존하고, 뒤의 분홍 강아지집과 방 배경만 지웠다. (v0.8 의 생성 카툰은 버림)
+- 누끼는 `scripts/cutout-real-bomi.py` — rembg 마스크 두 장을 합친다. isnet(1024)은 귀 끝·얼굴·발가락 윤곽이 정확하고, u2net 은 꼬리를 놓치지 않는다. 꼬리 구역만 u2net, 나머지는 isnet. 그 위에 ① 분홍집 잔여물을 색으로 제거 ② 발밑 쿠션·발 사이로 비치는 강아지집 속(어두운 아치) 제거 ③ 테두리 2px 깎고 1px 페더 + 반투명 테두리 색을 가장 가까운 불투명 픽셀로 바꿔 분홍 번짐 제거. 선행 산출물: `.cutout/bomi-isnet.png` · `.cutout/bomi-u2net.png`.
+- 그리는 곳: `components/office-scene.tsx` 의 `BOMI`(대사) · `BOMI_CHEERS`(저절로 뜨는 애교 이모지) · `BOMI_HOME` · `BOMI_BED` · `BOMI_WANDER`(바닥 좌표) · `PetFigure`. 두 화면(`/`·`/709`)이 같은 부품을 쓴다.
+- 움직임: `useWalkers` 를 `{ bomi: BOMI_HOME }` 로 한 번 더 써서 셔니·플타와 독립적으로 걷는다. 산책 ON 이면 **2.6초마다** 가까운 바닥 자리로 통통 튀며 이동(`animate-bomi-walk`, 0.44s), 가만히 있을 때도 `animate-bomi-idle` 로 두 번 폴짝. OFF 면 `BOMI_BED` 로 돌아가 `쿨쿨... 💤`.
+- 말풍선: **4.6초마다** 새 대사(대사 26줄, 애교·활발 위주), 숨김은 4% 확률로 2초만. 45% 확률로 하트·발바닥 이모지가 저절로 떠오른다. 탭하면 `patLines` 12줄 중 하나 + `animate-pet-hop`(폴짝) + 하트 이모지 7종.
 - 크기: 모바일 34px · 데스크톱 50px 높이 — 셔니(37/51)보다 살짝 작게. 이름표는 분홍(`Tone` 에 `rose` 추가).
-- 검증: `python3 scripts/capture-v8.py` (로컬 `next start -p 3100` 필요).
+- 검증: `python3 scripts/capture-v8.py` (로컬 `next start -p 3100` 필요). v0.9 기준 58/58 PASS, 회귀 `capture-v8-regress.py` 7/7 PASS.

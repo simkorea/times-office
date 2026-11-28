@@ -20,8 +20,24 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "screenshots")
 os.makedirs(OUT, exist_ok=True)
 
-LINES = ["멍! 🐾", "킁킁...", "간식 시간?", "산책 갈래요!", "여기 냄새 좋다 🐾", "같이 놀아요!", "쿨쿨... 💤", "신난다! 🐾"]
-PATS = ["헥헥! 🐾", "꼬리 살랑~", "좋아요! 멍!", "한 번 더! 🐾", "부비부비 ❤️"]
+LINES = [
+    "대표님 보고 싶었어요! ❤️", "꼬리 살랑살랑~ 🐾", "간식 주시면 뽀뽀! 😘",
+    "배 긁어주세요~ 헤헤", "셔니 언니 뭐해? 🐾", "플타 일 열심히 해!",
+    "나 예쁘죠? 💕", "산책 가자아~ 멍!", "오늘도 파이팅! 🐾",
+    "부비부비~ 좋아해요 ❤️", "멍멍! 여기 있어요 🐾", "대표님 최고! 💖",
+    "안아줘요~ 🥰", "나 잘했죠? 칭찬해줘 💕", "심심해요… 놀아줘요 🐾",
+    "헥헥헥 신난다! 🎾", "냄새 맡으러 갈래요 🐽", "뽀뽀 쪽! 😘",
+    "오늘 간식 뭐예요? 🍖", "손! 하면 이거예요 🐾", "대표님 옆에 있을래요 ❤️",
+    "뒹굴뒹굴~ 🐶", "꼬리 흔들흔들~ 💕", "같이 놀아요! 멍!",
+    "플타도 셔니도 사랑해요 ❤️", "대표님 웃는 얼굴 좋아요 💗",
+    "쿨쿨... 💤", "신난다! 🐾",
+]
+PATS = [
+    "헥헥! 좋아요 🐾", "꼬리 살랑살랑~ ❤️", "한 번 더요! 뽀뽀 😘", "부비부비~ 💕",
+    "대표님 손 최고! 🐾", "배도 긁어주세요~ 헤헤", "눈 감고 행복해요 💗",
+    "더 쓰다듬어 주세요 🥰", "멍! 사랑해요 ❤️", "여기 긁어주세요~ 🐾",
+    "아이 좋아~ 💖", "쪽쪽! 😘",
+]
 
 checks = []
 
@@ -144,6 +160,32 @@ async def bomi_checks(page, label, map_shot):
     check(f"봄이 자유 산책 이동 ({label})", moved, detail)
     if map_shot:
         await page.screenshot(path=map_shot.replace(".png", "-walk.png"), full_page=False)
+
+    # 말풍선이 거의 쉬지 않고 바뀐다 — 6초 안에 새 대사
+    first = await bubble(page, "봄이")
+    changed = first
+    for _ in range(8):
+        await page.wait_for_timeout(1000)
+        changed = await bubble(page, "봄이")
+        if changed and changed != first:
+            break
+    check(
+        f"봄이 말풍선 자주 바뀜 ({label})",
+        bool(changed) and changed != first,
+        f"{first[:16]} → {(changed or '없음')[:16]}",
+    )
+    # 걷기 모션 — 통통 튀는 bomi-walk 애니메이션
+    anim = await page.evaluate(
+        """() => {
+            const img = document.querySelector('img[src="/images/bomi.png"]');
+            return img ? getComputedStyle(img).animationName : '';
+        }"""
+    )
+    check(
+        f"봄이 통통 모션 ({label})",
+        anim in ("bomi-idle", "bomi-walk", "pet-hop"),
+        anim or "없음",
+    )
 
 
 async def run(browser, mobile):
